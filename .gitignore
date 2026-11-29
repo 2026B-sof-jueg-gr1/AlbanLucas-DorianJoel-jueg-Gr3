@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+mi-primer-juego/node_modules/
+
+# Production build output (generated in CI by Vite)
+dist/
+mi-primer-juego/dist/
+
+# Local Vite & OS files
+*.local
+.vite/
+.DS_Store
+Thumbs.db

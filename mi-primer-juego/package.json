@@ -1,0 +1,19 @@
+{
+  "name": "aeterna-el-codice-de-oricalco",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Plataformero 2D de acción y aventura en 16 bits ambientado en la Cueva de los Tayos, desarrollado con Phaser 3 y Vite 6.",
+  "author": "Dorian Joel Albán Lucas",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "phaser": "^3.87.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
