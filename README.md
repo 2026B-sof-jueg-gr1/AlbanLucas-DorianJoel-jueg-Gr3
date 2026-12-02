@@ -1,229 +1,200 @@
 <div align="center">
 
-# ⚔️ AETERNA: EL CÓDICE DE ORICALCO
+# ⚔️ AETERNA: EL CÓDICE DE ORICALCO ⚔️
 
-### *Plataformero 2D de Acción y Aventura en 16 Bits • Estética Bronze-Punk*
+***«Del fuego de Alejandría a las entrañas sagradas de la Cueva de los Tayos»***
 
-![Phaser](https://img.shields.io/badge/Phaser-3.90.0-e5a93c?style=for-the-badge&logo=javascript&logoColor=0a0d14)
-![Vite](https://img.shields.io/badge/Vite-6.4.6-646cff?style=for-the-badge&logo=vite&logoColor=white)
-![Pixel Art](https://img.shields.io/badge/Arte-16--Bit_Procedural-9e2a2b?style=for-the-badge)
-![Audio](https://img.shields.io/badge/Audio-Web_Audio_DSP-00f5d4?style=for-the-badge)
-![Deploy](https://img.shields.io/badge/GitHub_Pages-CI%2FCD-1b4332?style=for-the-badge&logo=github)
-
-<br />
-
-<p align="center">
-  <img src="mi-primer-juego/assets/images/menu_principal.jpg" alt="Pantalla del Menú Principal de Aeterna: El Códice de Oricalco" width="840" />
-</p>
-
-*Menú principal interactivo en tiempo real: volcán en erupción, navíos griegos en llamas sobre oleaje tempestuoso, lluvia diagonal y rayos eléctricos procedurales.*
+[![Jugar Ahora](https://img.shields.io/badge/%E2%96%B6%20JUGAR%20EN%20NAVEGADOR-GitHub%20Pages-E5A93C?style=for-the-badge&logo=github&logoColor=0A0D14)](https://2026b-sof-jueg-gr1.github.io/AlbanLucas-DorianJoel-jueg-Gr3/)
+[![Phaser 3](https://img.shields.io/badge/Phaser-3.90-00F5D4?style=for-the-badge&logo=html5&logoColor=0A0D14)](https://phaser.io/)
+[![Vite 6](https://img.shields.io/badge/Vite-6.4-9F7AEA?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
+[![Estética](https://img.shields.io/badge/Pixel%20Art-16--Bits%20Bronze--Punk-9E2A2B?style=for-the-badge)](#)
 
 <br />
 
-> *"Creíste que el fuego de Alejandría borraría tus culpas, Drakon. Pero el Códice recuerda cada herida... y en la oscuridad de los Tayos, tu bronce volverá a arder."*
+<img src="./mi-primer-juego/assets/images/menu_principal.jpg" alt="Aeterna: El Códice de Oricalco — Menú Principal" width="900" />
 
-[📖 Modo Historia](#-modo-historia-y-lore) • [🎬 Prólogo Ilustrado](#-prólogo-cinemático--galería-ilustrada) • [⚔️ Mecánicas y Combate](#️-características-y-mecánicas) • [🎮 Controles](#-controles) • [🚀 Instalación](#-requisitos-instalación-y-ejecución)
+<p><em>Pantalla principal interactiva de <strong>Aeterna</strong>: volcán activo, flota antigua en llamas sobre oleaje tormentoso y relámpagos procedurales en tiempo real.</em></p>
+
+---
+
+**Autor:** Dorian Joel Albán Lucas  
+**Institución:** Escuela Politécnica Nacional — Ingeniería de Software  
+**Género:** Plataformas 2D de Acción y Aventura (*Action-Platformer* de precisión en 16 bits)
 
 </div>
 
 ---
 
-## 📖 Modo Historia y Lore
+## 📜 Modo Historia: Crónicas del Oricalco
 
-**Aeterna: El Códice de Oricalco** entrelaza la mitología clásica griega con los enigmas megalíticos andinos a través de una campaña centrada en la traición, el destierro temporal y la redención del guerrero espartano **Drakon**.
+**Aeterna: El Códice de Oricalco** entrelaza la caída del mundo antiguo con el misterio subterráneo de los Andes ecuatorianos a través de un **Modo Historia** guiado por un prólogo cinemático ilustrado, diálogos dinámicos con retratos reactivos y transmisiones narrativas integradas directamente en los niveles.
 
-### El Origen de la Traición (Alejandría, 48 a.C.)
-Mientras las flotas arden en el puerto de Alejandría, **Drakon**, capitán de la Guardia de Bronce, desciende al **Serapeo Oculto** bajo la Gran Biblioteca para proteger a su maestro, el sabio **Arkhon Hyperion**. Allí descubre la verdad: convencido de que la humanidad solo utiliza el conocimiento para perfeccionar la guerra, Hyperion ha sacrificado a la guardia entera con clavijas de **Oricalco** y despierta el monolito atlante del *Logos*.
+### La Caída de Alejandría y el Destierro
 
-Envuelto en torrentes de oro líquido, Drakon es marcado con **cicatrices ardientes de Oricalco** y arrojado siglos adelante a través de una grieta dimensional.
+Corre el año **48 a.C.** Mientras el fuego consume el puerto de Alejandría, el capitán espartano **Drakon** custodia las cámaras subterráneas del **Serapeo Oculto** bajo la Gran Biblioteca. Allí descubre una traición inconcebible: su propio mentor, el erudito **Arkhon Hyperion**, ha masacrado a la Guardia de Bronce empleando antiguas clavijas de **Oricalco** para purgar el saber humano.
 
-### El Despertar en la Cueva de los Tayos (Acto I — Mundo 1)
-Drakon despierta en las profundidades de la **Cueva de los Tayos (Ecuador)**, uno de los nodos subterráneos ancestrales conectados con Giza, Alejandría y el volcán de Thera. A medida que avanza, la voz de **Arkhon Hyperion** resuena desde las **Estelas del Logos**, guiando e intentando quebrantar su voluntad mientras el guerrero reclama reliquias perdidas para detener la *Resonancia del Logos*.
+Convencido de que la humanidad solo alcanzará la paz a través de un dolor compartido, Hyperion despierta el monolito atlante del **Logos**. La descarga de energía funde el metal sagrado sobre la piel de Drakon, marcándolo con **cicatrices luminosas de Oricalco** y arrojándolo a través de un abismo temporal. Siglos más tarde, el *Desterrado de Bronce* abre los ojos en la penumbra bioluminiscente de la **Cueva de los Tayos (Ecuador)**, el primer nodo subterráneo conectado con la antigua **Biblioteca Metálica**.
 
-- **Capítulo 1-1 — La Garganta de Coangos** (`4640 × 768 px`, `145 × 24` tiles): Cavernas húmedas bioluminiscentes habitadas por murciélagos y arañas abisales. Drakon aprende a dominar el *Wall Run & Wall Jump* de un solo uso, despierta las **Alas de Ícaro** y reclama el **Vellocino de Oro** frente al primer Centinela de Oricalco para cruzar el puente megalítico.
-- **Capítulo 1-2 — El Archivo Metálico** (`5248 × 896 px`, `164 × 28` tiles): La transición desde la roca andina hacia la arquitectura geométrica de oro y bronce de la Biblioteca Subterránea. Exige precisión aérea sobre pilares suspendidos, combate táctico frente a **Guardianes de Piedra** con alabarda, un ascenso vertical de torre y el cruce por el **Gran Portal Megalítico** *(cierre de la Demo del Mundo 1)*.
-- **Horizonte de la Campaña *(Expansión Planificada)*:** Descenso al **Nivel 1-3** (enfrentamiento contra el **Gólem de Supay / Talos**) y apertura de los nodos posteriores del **Subsuelo de Giza** y el **Volcán de Thera / Atlantis**.
+---
 
-### Protagonista y Antagonista
+### 🏛️ Protagonistas del Conflicto
 
 <div align="center">
-
-| Drakon *(El Desterrado de Bronce)* | Drakon *(Furia de Oricalco)* | Arkhon Hyperion *(Señor del Logos)* |
-| :---: | :---: | :---: |
-| <img src="mi-primer-juego/assets/portraits/drakon_calm.png" alt="Retrato de Drakon Espartano" width="150" /> | <img src="mi-primer-juego/assets/portraits/drakon_fierce.png" alt="Retrato de Drakon con cicatrices de Oricalco" width="150" /> | <img src="mi-primer-juego/assets/portraits/hyperion.png" alt="Retrato de Arkhon Hyperion" width="150" /> |
-| Capitán espartano de armadura dorada y penacho carmesí. Conserva la disciplina táctica de la Guardia de Bronce. | Estado desatado al ejecutar un **Parry Solar** o resistir con poca salud: su casco se agrieta y las vetas de Oricalco arden. | Antiguo sabio inmortal tras una máscara atlante dorada. Vigila cada paso de Drakon desde las Estelas del Logos. |
-
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./mi-primer-juego/assets/portraits/drakon_calm.png" alt="Capitán Drakon" width="170" /><br />
+      <strong>Capitán Drakon</strong><br />
+      <em>Campeón Espartano (48 a.C.)</em><br />
+      <sub>Comandante leal de la Guardia en el Serapeo antes de la activación del monolito.</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./mi-primer-juego/assets/portraits/drakon_fierce.png" alt="Drakon — El Desterrado de Bronce" width="170" /><br />
+      <strong>El Desterrado de Bronce</strong><br />
+      <em>Drakon Marcado por el Oricalco</em><br />
+      <sub>Portador de cicatrices solares ardientes, la lanza encadenada y el Vellocino de Oro.</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./mi-primer-juego/assets/portraits/hyperion.png" alt="Arkhon Hyperion" width="170" /><br />
+      <strong>Arkhon Hyperion</strong><br />
+      <em>Heraldo de la Resonancia del Logos</em><br />
+      <sub>Sabio inmortal enmascarado que vigila el ascenso de Drakon desde las Estelas del Logos.</sub>
+    </td>
+  </tr>
+</table>
 </div>
 
 ---
 
-## 🎬 Prólogo Cinemático — Galería Ilustrada
+### 🎬 Galería del Prólogo Cinemático (6 Actos Interactivos)
 
-Al iniciar la partida, `PrologueScene` narra los sucesos de Alejandría mediante **6 ilustraciones de alta resolución** con transiciones *crossfade*, efecto cinematográfico *Ken Burns*, partículas ambientales propias de cada escena, temblores sincronizados y cuadros de diálogo con retrato dinámico:
+Al iniciar una nueva partida, el modo historia despliega **6 frescos ilustrados en alta definición** con transiciones *crossfade*, paneo cinematográfico *Ken Burns*, partículas ambientales por escena, sacudidas de cámara y narración *typewriter*:
 
 <table>
   <tr>
-    <td width="50%" align="center">
-      <img src="mi-primer-juego/ImagenesPrologo/1.%20Serapero%20Oculto.jpg" alt="Escena I: El Serapeo Oculto" width="100%" /><br />
+    <td align="center" width="50%">
+      <img src="./mi-primer-juego/ImagenesPrologo/1.%20Serapero%20Oculto.jpg" alt="I. El Serapeo Oculto" width="100%" /><br />
       <strong>I • EL SERAPEO OCULTO</strong><br />
-      <sub><em>Alejandría, 48 a.C. Arkhon Hyperion descifra el Códice de Oricalco bajo la custodia leal de Drakon.</em></sub>
+      <sub>Alejandría, 48 a.C. Bajo la Gran Biblioteca, Arkhon Hyperion descifra el Códice de Oricalco custodiado por el capitán espartano Drakon.</sub>
     </td>
-    <td width="50%" align="center">
-      <img src="mi-primer-juego/ImagenesPrologo/2.%20Traicion%20y%20Masacre.jpg" alt="Escena II: Traición y Masacre" width="100%" /><br />
+    <td align="center" width="50%">
+      <img src="./mi-primer-juego/ImagenesPrologo/2.%20Traicion%20y%20Masacre.jpg" alt="II. Traición y Masacre" width="100%" /><br />
       <strong>II • TRAICIÓN Y MASACRE</strong><br />
-      <sub><em>La paz se quiebra: Hyperion sacrifica a la Guardia de Bronce con clavijas de Oricalco para incendiar el templo.</em></sub>
+      <sub>Drakon desciende a la bóveda y descubre a la Guardia de Bronce sacrificada con clavijas de Oricalco mientras arde el santuario.</sub>
     </td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <img src="mi-primer-juego/ImagenesPrologo/3.%20Confrontacion.jpg" alt="Escena III: Confrontación en las Llamas" width="100%" /><br />
+    <td align="center" width="50%">
+      <img src="./mi-primer-juego/ImagenesPrologo/3.%20Confrontacion.jpg" alt="III. Confrontación en las Llamas" width="100%" /><br />
       <strong>III • CONFRONTACIÓN EN LAS LLAMAS</strong><br />
-      <sub><em>Entre el fuego de la Biblioteca, maestro y discípulo chocan sus visiones sobre la guerra y el dolor humano.</em></sub>
+      <sub>Choque ideológico entre maestro y discípulo: la furia de Esparta frente a la doctrina del dolor impuesto de Hyperion.</sub>
     </td>
-    <td width="50%" align="center">
-      <img src="mi-primer-juego/ImagenesPrologo/4.%20La%20Activaci%C3%B3n%20del%20Monolito.jpg" alt="Escena IV: La Activación del Monolito" width="100%" /><br />
+    <td align="center" width="50%">
+      <img src="./mi-primer-juego/ImagenesPrologo/4.%20La%20Activaci%C3%B3n%20del%20Monolito.jpg" alt="IV. La Activación del Monolito" width="100%" /><br />
       <strong>IV • LA ACTIVACIÓN DEL MONOLITO</strong><br />
-      <sub><em>El Logos atlante despierta, desatando torrentes de oro líquido y relámpagos que sacuden los cimientos.</em></sub>
+      <sub>Hyperion despierta el núcleo atlante del Logos, desatando torrentes de oro líquido y relámpagos que fracturan el templo.</sub>
     </td>
   </tr>
   <tr>
-    <td width="50%" align="center">
-      <img src="mi-primer-juego/ImagenesPrologo/5.%20La%20Explosi%C3%B3n%20y%20el%20Destierro.jpg" alt="Escena V: La Explosión y el Destierro" width="100%" /><br />
+    <td align="center" width="50%">
+      <img src="./mi-primer-juego/ImagenesPrologo/5.%20La%20Explosi%C3%B3n%20y%20el%20Destierro.jpg" alt="V. La Explosión y el Destierro" width="100%" /><br />
       <strong>V • LA EXPLOSIÓN Y EL DESTIERRO</strong><br />
-      <sub><em>El Oricalco marca la carne del guerrero con cicatrices ardientes y lo arroja a un abismo dimensional.</em></sub>
+      <sub>El Oricalco fundido graba cicatrices luminosas en el cuerpo de Drakon y desgarra el espacio-tiempo bajo sus pies.</sub>
     </td>
-    <td width="50%" align="center">
-      <img src="mi-primer-juego/ImagenesPrologo/6.%20El%20Despertar%20(La%20Cueva%20de%20los%20Tayos).jpg" alt="Escena VI: El Despertar en la Cueva de los Tayos" width="100%" /><br />
+    <td align="center" width="50%">
+      <img src="./mi-primer-juego/ImagenesPrologo/6.%20El%20Despertar%20(La%20Cueva%20de%20los%20Tayos).jpg" alt="VI. El Despertar — Cueva de los Tayos" width="100%" /><br />
       <strong>VI • EL DESPERTAR — CUEVA DE LOS TAYOS</strong><br />
-      <sub><em>Siglos después, en las entrañas del Ecuador, el Desterrado de Bronce abre los ojos frente a un portal agonizante.</em></sub>
+      <sub>Siglos después, en las profundidades amazónicas del Ecuador, el portal se extingue y el Desterrado de Bronce se levanta.</sub>
     </td>
   </tr>
 </table>
 
 ---
 
-## ⚔️ Características y Mecánicas
+### 🗺️ Progresión Jugable del Mundo 1: *Cueva de los Tayos*
 
-- **Menú Principal Vivo (`MenuScene`):** Composición WebGL sobre lienzo `640 × 360 px` con volcán en erupción, 4 barcos griegos en llamas cabeceando sobre oleaje animado, lluvia diagonal, chispas incandescentes, rayos eléctricos ramificados en tiempo real y modal completo de **Cómo Jugar**.
-- **HUD Espartano y Diálogos Ornamentados (`HUDScene`):**
-  - **Icono superior izquierdo reactivo:** Medallón de bronce con el retrato de Drakon que cambia dinámicamente a su estado enfurecido de Oricalco al sufrir golpes, quedar con baja salud (`HP ≤ 2`) o ejecutar un *Parry*.
-  - **Barra de vida continua en una sola línea:** Barra carmesí ininterrumpida con bisel dorado y estela suave de daño (sin divisiones internas).
-  - **Cuadros de diálogo con retrato y greca griega:** Marco doble de Oricalco, cinta superior con paleta propia según el personaje (Drakon, Oricalco o Hyperion) y revelado *typewriter*.
-  - **Item Box de Reliquias:** Recuadro superior central que muestra el **Vellocino de Oro** activo y almacena en reserva las **Alas de Ícaro**.
-- **Parry del Vellocino de Oro Sincronizado (`0 ms` de Desfase):**
-  - Ventana activa de `260 ms` (`4` frames de guardia) seguida de una **animación de contraataque de 8 fases (`1,128 ms` exactos)** dentro de la hoja de **40 frames** de Drakon.
-  - Acoplado 1:1 con un **efecto de sonido original sintetizado mediante DSP** ([parry_vellocino_aeterna.wav](mi-primer-juego/assets/audio/sfx/parry_vellocino_aeterna.wav), `48 kHz`, `54,144` muestras = `1,128.000 ms`), libre de derechos de autor.
-  - Incluye *hitstop* de `141 ms` con reloj sincronizado en tiempo real, onda expansiva solar, reflejo de proyectiles al `2.0x` de velocidad (`10` de daño) y aturdimiento cuerpo a cuerpo (`1.5 s`).
-- **Plataformeo de Precisión en 16 Bits (`Player.js`):**
-  - Salto de altura variable con *Coyote Time* (`100 ms`) y *Jump Buffer* (`100 ms`).
-  - **Wall Run & Wall Jump de un solo uso por pared:** Permite trepar brevemente (`250 ms`) y rebotar en diagonal; solo se recarga al tocar el suelo o alcanzar una pared opuesta.
-  - **Alas de Ícaro desplegables:** Ocultas en la espalda de Drakon al correr o combatir; se despliegan únicamente al mantener salto planeando en el aire (`72 px/s` de caída máxima).
-- **Motor Audio Híbrido (`SoundManager.js`):** Carga automática mediante `manifest-probe.json` de cualquier archivo en `assets/audio/`, con **síntesis procedural chiptune 16-bits vía Web Audio API** como respaldo sin errores.
+Durante la campaña del **Mundo 1**, la narrativa avanza sin cortar el ritmo de acción mediante **Estelas del Logos (*Checkpoints*)**, altares de reliquias y la recolección de las **6 Planchas de Oricalco** ocultas:
+
+1. **Nivel 1-1 — La Garganta de Coangos (`4640 × 768 px`):**
+   - Exploración inicial entre formaciones rocosas cubiertas de musgo andino y cristales bioluminiscentes.
+   - Recuperación de las **Alas de Ícaro** para dominar abismos aéreos y superación de pozos verticales mediante el **Wall Run & Wall Jump de un solo uso por muro**.
+   - Despertar del **Vellocino de Oro** frente al primer **Centinela de Oricalco**, donde devolver su esfera de energía materializa el puente megalítico hacia las profundidades.
+2. **Nivel 1-2 — El Archivo Metálico (`5248 × 896 px`):**
+   - Transición arquitectónica hacia los corredores geométricos de ángulo recto de la legendaria **Biblioteca de Oro**.
+   - Combate táctico combinado de lanza encadenada y **Parry Solar** frente a **Guardianes de Piedra** y baterías escalonadas de Centinelas.
+   - Ascenso vertical de precisión por la torre central bajo las transmisiones de **Arkhon Hyperion**, culminando en el **Gran Portal Megalítico**.
 
 ---
 
-## 🎮 Controles
+## ✨ Características Técnicas y Jugables
 
-| Acción | Tecla(s) | Detalle |
+- **Menú Principal Cinemático en Tiempo Real (`MenuScene`):** Escena marítima tormentosa renderizada dinámicamente en WebGL con volcán humeante, cuatro navíos antiguos ardiendo y meciéndose sobre olas animadas, lluvia diagonal, rayos ramificados procedurales y códice interactivo de **Cómo Jugar**.
+- **Parry Solar y Audio DSP Sincronizados al Milisegundo (`0 ms` de desfase):** Animación dedicada de **8 fotogramas articulados** (`8 × 141 ms = 1,128 ms` exactos, *hitstop* de `141 ms`, doble media luna solar y sello giratorio de Oricalco) sincronizada 1:1 con un efecto de sonido WAV estéreo a `48 kHz` **100 % original y libre de derechos** sintetizado matemáticamente (`parry_vellocino_aeterna.wav`).
+- **HUD Bronze-Punk Reactivo y Cuadros de Diálogo Ornamentados (`HUDScene`):**
+  - **Icono superior izquierdo reactivo:** Muestra el retrato espartano de Drakon y cambia dinámicamente a su estado encendido en Oricalco al recibir daño, tener salud crítica (`HP ≤ 2`) o ejecutar un *Parry*.
+  - **Barra de vida en una sola línea continua:** Indicador horizontal ininterrumpido de carmesí espartano con bisel dorado y estela suave de impacto.
+  - **Cuadros de diálogo con greca griega:** Ventanas narrativas con retratos empotrados y cintas temáticas personalizadas según el interlocutor (verde petróleo/oro para Drakon, oro ígneo para el poder de Oricalco y púrpura real/oro para Hyperion).
+- **Arte Pixel Art Procedural de 16 Bits (`PixelArtFactory.js`):** Lienzo virtual nítido de **`640 × 360 px`** (`16:9`, `pixelArt: true`), hoja de **40 fotogramas** para Drakon, **Alas de Ícaro** desplegables únicamente durante el planeo aéreo, 4 tipos de enemigos y 3 capas *parallax*.
+- **Motor de Audio Híbrido (`SoundManager.js`):** Carga automática de pistas externas en `assets/audio/` respaldada por síntesis chiptune en tiempo real mediante **Web Audio API**.
+
+---
+
+## 🎮 Controles y Mecánicas
+
+| Acción | Tecla(s) | Descripción |
 | :--- | :--- | :--- |
-| **Moverse** | `A` / `D` o `←` / `→` | Carrera atlética (`212 px/s`) con frenado firme. |
-| **Saltar** | `W` / `Espacio` / `↑` | Altura variable; soltar antes corta el impulso ascendente. |
-| **Wall Run & Wall Jump** | Hacia muro + `W` / `Espacio` / `↑` | **1 uso por superficie**; alterna entre paredes paralelas para escalar pozos. |
-| **Planear (Alas de Ícaro)** | Mantener `W` / `Espacio` / `↑` en el aire | Despliega las alas en pleno vuelo tras conseguir la reliquia. |
-| **Lanza Encadenada** | `J` o `Z` | Estocada frontal (`46 × 26 px`, daño `1`, o `2` potenciado tras Parry). Rompe urnas y derrota enemigos. |
-| **Parry (Vellocino de Oro)** | `K` o `X` | Bloquea golpes cuerpo a cuerpo y devuelve orbes enemigos como **Esferas Solares de Oricalco**. |
-| **Alternar Reliquia (Item Box)** | `E` | Alterna la reliquia exhibida en el recuadro superior del HUD. |
-| **Pausa** | `P` o `ESC` | Reanudar, Sonido ON/OFF, Reiniciar Nivel o Volver al Menú Principal. |
-| **Prólogo** | `Espacio` / `Enter` / Click • `ESC` / `Tab` | Avanza la narración/diapositiva (`SIGUIENTE >`) o salta al Nivel 1-1 (`OMITIR PRÓLOGO >>`). |
+| **Moverse** | `A` / `D` o `←` / `→` | Carrera horizontal (`212 px/s`) con aceleración y frenado de alta precisión. |
+| **Saltar** | `W` / `Espacio` / `↑` | Salto de altura variable con *Coyote Time* (`100 ms`) y *Jump Buffer* (`100 ms`). |
+| **Wall Run & Wall Jump** | Hacia un muro + `W` / `Espacio` / `↑` | Impulso vertical breve (`250 ms`) y salto diagonal. **Regla estricta: 1 solo uso por pared** hasta tocar el suelo o un muro opuesto. |
+| **Planear (Alas de Ícaro)** | Mantener `W` / `Espacio` / `↑` al caer | Despliega las Alas de Ícaro en el aire reduciendo el descenso a `72 px/s`. |
+| **Lanza Encadenada** | `J` o `Z` | Estocada frontal rápida (`1` de daño base; `2` de daño potenciado tras un *Parry*). Destruye urnas y enemigos. |
+| **Parry (Vellocino de Oro)** | `K` o `X` | Guardia activa (`260 ms`). Refleja proyectiles al `2.0x` de velocidad como **Esferas Solares** (`10` de daño) y aturde enemigos cuerpo a cuerpo (`1.5 s`). |
+| **Alternar Reliquia (Item Box)** | `E` | Intercambia la reliquia activa y de reserva en el cofre superior del HUD. |
+| **Pausa** | `P` o `ESC` | Abre el menú de pausa (Reanudar, Sonido ON/OFF, Reiniciar Nivel, Menú Principal). |
+| **Prólogo** | `Espacio` / `Enter` / Click • `ESC` / `Tab` | Avanza el texto/escena (`SIGUIENTE >`) o salta directo a la acción (`OMITIR PRÓLOGO >>`). |
 
 ---
 
 ## 👾 Bestiario del Mundo 1
 
-| Enemigo | Tipo | HP | Comportamiento | Puntos |
+| Enemigo | Rol | HP | Patrón de Combate | Puntaje |
 | :--- | :--- | :---: | :--- | :---: |
-| **Murciélago Bioluminiscente (`bat`)** | Aéreo | `1` | Vuelo sinusoidal por cavernas; desciende en picada diagonal cuando Drakon cruza por debajo. | `100` |
-| **Araña Cavernaria de Coangos (`spider`)** | Terrestre | `2` | Patrulla evitando abismos y ejecuta saltos de embestida telegrafiados a corta distancia. | `120` |
-| **Centinela de Oricalco (`sentinel`)** | A distancia | `3` | Carga su cañón (`680 ms`) y dispara orbes de energía; reflejarlos con **Parry** desbloquea puentes y barreras. | `300` |
-| **Guardián de Piedra (`guardian`)** | Cuerpo a cuerpo | `4` | Patrulla corredores del Nivel 1-2 y arremete con alabarda de bronce; aturdible `1.5 s` mediante **Parry**. | `350` |
+| **Murciélago Bioluminiscente (`bat`)** | Acechador aéreo | `1` | Vuelo sinusoidal en cavernas y picada diagonal veloz al detectar a Drakon debajo. | `100` |
+| **Araña Cavernaria (`spider`)** | Patrullero ágil | `2` | Recorre plataformas sin caer al vacío y ejecuta saltos de embestida telegrafiados. | `120` |
+| **Centinela de Oricalco (`sentinel`)** | Artillero atlante | `3` | Carga su núcleo cian/dorado y dispara orbes energéticos; **blanco clave del Parry Solar** para abrir barreras y puentes. | `300` |
+| **Guardián de Piedra (`guardian`)** | Autómata pesado | `4` | Custodia el Archivo Metálico con estocadas de alabarda de bronce; vulnerable al aturdimiento por **Parry**. | `350` |
 
 ---
 
-## 🛠️ Stack Tecnológico
+## 🛠️ Instalación y Ejecución Local
 
-- **[Phaser 3](https://phaser.io/)** (`^3.87.0`, instalado `3.90.0`) — Motor 2D con `Arcade Physics` sobre lienzo virtual `640 × 360 px` (`16:9`, `pixelArt: true`)
-- **[Vite 6](https://vite.dev/)** (`^6.0.0`, instalado `6.4.6`) — Servidor de desarrollo y empaquetado optimizado con plugin de manifiesto estático en `vite.config.js`
-- **JavaScript (ES6+ Modules)** — Arquitectura limpia por escenas, entidades, niveles y sistemas
-- **HTML5 Canvas & Web Audio API** — Generación procedural de spritesheets de 16 bits, síntesis de audio y despliegue automático en **GitHub Pages**
-
----
-
-## 🚀 Requisitos, Instalación y Ejecución
-
-### Requisitos Previos
-- **Node.js** `v18+` (verificado con Node `v24.15.0` y `npm 11.12.1`)
-- Navegador web moderno de escritorio con soporte WebGL / Canvas y Web Audio API
-
-### Instalación y Ejecución Local
-
-El código fuente de la aplicación se encuentra dentro de `mi-primer-juego/`:
+El proyecto se encuentra en el directorio [`mi-primer-juego/`](./mi-primer-juego) y requiere **Node.js `v18+`**:
 
 ```bash
+# 1. Entrar al directorio del juego
 cd mi-primer-juego
+
+# 2. Instalar dependencias (Phaser 3 + Vite 6)
 npm install
+
+# 3. Iniciar servidor de desarrollo (http://localhost:5173)
 npm run dev
 ```
 
-Abre `http://localhost:5173` en tu navegador.
+### Compilación para Producción
 
-### Scripts Disponibles
-
-| Comando | Descripción |
-| :--- | :--- |
-| `npm run dev` | Inicia el servidor de desarrollo de Vite (`http://localhost:5173`). |
-| `npm run build` | Compila la versión de producción en `dist/`, copia `ImagenesPrologo/` y `assets/`, y genera `dist/assets/audio/manifest-probe.json`. |
-| `npm run preview` | Previsualiza localmente el contenido generado en `dist/`. |
-
----
-
-## 📁 Estructura del Repositorio
-
-```text
-.
-├── .github/workflows/deploy.yml      # Pipeline CI/CD para despliegue automático en GitHub Pages
-├── README.md                         # Portada principal del repositorio
-└── mi-primer-juego/
-    ├── index.html                    # Capas DOM (#prologue-bg-layer, #phaser-container)
-    ├── package.json                  # Dependencias (Phaser, Vite) y scripts npm
-    ├── package-lock.json             # Árbol de dependencias bloqueado
-    ├── vite.config.js                # Plugin de recursos estáticos y manifest-probe.json
-    ├── README.md                     # Documentación interna del proyecto
-    ├── game_design_document.md       # Game Design Document (GDD) completo
-    ├── ImagenesPrologo/              # 6 ilustraciones JPG del prólogo + PortadaJuego.gif
-    ├── assets/
-    │   ├── images/menu_principal.jpg # Captura oficial del Menú Principal
-    │   ├── portraits/                # Retratos 16-bits (Drakon normal, Drakon Oricalco e Hyperion)
-    │   └── audio/                    # SFX original del Parry + carpetas bgm/ y sfx/
-    └── src/
-        ├── main.js                   # Punto de entrada y configuración de Phaser 3
-        ├── config/                   # Constantes físicas, paleta, manifiesto y datos del prólogo
-        ├── graphics/                 # PixelArtFactory.js (40 frames de Drakon, Alas, enemigos y tiles)
-        ├── systems/                  # SoundManager.js (audio híbrido + síntesis Web Audio)
-        ├── entities/                 # Player.js, Enemy.js y Projectile.js
-        ├── levels/                   # Level1_1Data.js y Level1_2Data.js
-        └── scenes/                   # Boot, Menu, Prologue, Game, HUD y Pause
+```bash
+cd mi-primer-juego
+npm run build
+npm run preview
 ```
 
----
-
-## 📚 Documentación Adicional
-
-- **Game Design Document (GDD):** [mi-primer-juego/game_design_document.md](mi-primer-juego/game_design_document.md)
-- **README del Módulo Juego:** [mi-primer-juego/README.md](mi-primer-juego/README.md)
-- **Guía de Integración de Audio:** [mi-primer-juego/assets/audio/README_AUDIO.md](mi-primer-juego/assets/audio/README_AUDIO.md)
+> El repositorio cuenta con integración continua en [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) que compila y publica automáticamente cada actualización de la rama `main` en **GitHub Pages**.
 
 ---
 
-<div align="center">
-  <sub>Desarrollado por <strong>Dorian Joel Albán Lucas</strong> • Ingeniería de Software — Escuela Politécnica Nacional</sub>
-</div>
+## 📚 Documentación del Proyecto
+
+- **Game Design Document (GDD Completo):** [mi-primer-juego/game_design_document.md](./mi-primer-juego/game_design_document.md)
+- **Documentación Técnica del Paquete:** [mi-primer-juego/README.md](./mi-primer-juego/README.md)
+- **Guía de Integración de Audio Híbrido:** [mi-primer-juego/assets/audio/README_AUDIO.md](./mi-primer-juego/assets/audio/README_AUDIO.md)
