@@ -213,9 +213,14 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.body.setVelocityY(this.body.velocity.y * PLAYER_CONFIG.JUMP_CUT_MULTIPLIER);
     }
 
-    // 7. Horizontal Movement (unless locked in Wall State, Parry Stance, or Wall Jump arc)
+    // 7. Horizontal Movement (locked during Parry Stance or initial 423ms Shield Bash peak)
+    const inParryBashLock =
+      this.isParryCountering &&
+      PLAYER_CONFIG.PARRY_COUNTER_DURATION_MS - this.parryCounterTimer <
+        PLAYER_CONFIG.PARRY_LOCK_DURATION_MS;
+
     if (this.wallState === 'NONE') {
-      if (this.isParrying) {
+      if (this.isParrying || inParryBashLock) {
         this.body.setAccelerationX(0);
         this.body.setDragX(2400);
       } else if (this.wallJumpLockTimer > 0) {
@@ -318,9 +323,27 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.isParryCountering) {
       this.parryCounterTimer -= delta;
       if (this.parryCounterTimer <= 0) {
+        this.parryCounterTimer = 0;
         this.isParryCountering = false;
       }
     }
+  }
+
+  /**
+   * Keeps Drakon's 1,128ms Parry Counter clock, sprite frame, and Golden Fleece aura
+   * advancing in exact 1:1 lockstep with real-time audio even while Arcade Physics is paused in hitstop!
+   */
+  tickParryDuringHitstop(time, delta) {
+    if (!this.isParryCountering) return;
+    this.parryCounterTimer = Math.max(0, this.parryCounterTimer - delta);
+    if (this.parryCounterTimer <= 0) {
+      this.isParryCountering = false;
+    }
+    const elapsed = PLAYER_CONFIG.PARRY_COUNTER_DURATION_MS - this.parryCounterTimer;
+    const frameOffset = Math.min(7, Math.max(0, Math.floor(elapsed / 141)));
+    this.anims.stop();
+    this.setFrame(30 + frameOffset);
+    this.renderVisualOverlays(time, false);
   }
 
   // =========================================================================
@@ -514,9 +537,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // GOLDEN FLEECE PARRY (GOD OF WAR II STYLE)
   // =========================================================================
   canStartParry() {
+    const inCoreParryBash =
+      this.isParryCountering &&
+      PLAYER_CONFIG.PARRY_COUNTER_DURATION_MS - this.parryCounterTimer <
+        PLAYER_CONFIG.PARRY_LOCK_DURATION_MS;
     return (
       !this.isParrying &&
-      !this.isParryCountering &&
+      !inCoreParryBash &&
       this.parryCooldownTimer <= 0 &&
       this.hurtStunTimer <= 0
     );
@@ -527,25 +554,28 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.exitWallState(true);
     }
     this.isAttacking = false;
+    this.isParryCountering = false;
+    this.parryCounterTimer = 0;
     this.isParrying = true;
     this.parryWindowTimer = PLAYER_CONFIG.PARRY_WINDOW_MS; // 260 ms active window
     this.body.setVelocityX(this.body.velocity.x * 0.2);
 
     soundManager.playSFX('parry_activate');
-    this.play('drakon_parry_stance', true);
+    this.play('drakon_parry_stance', false);
   }
 
   /**
    * Invoked by GameScene when an enemy projectile or enemy melee hit collides during active Parry window!
+   * Synchronizes the 8-frame Parry animation + Golden Fleece aura to exact 1,128.000 ms = audio length (0 ms drift).
    */
   triggerParrySuccess(sourceObj, sourceType = 'projectile') {
     this.isParrying = false;
     this.parryWindowTimer = 0;
-    this.parryCooldownTimer = 100; // Reward successful timing with near-instant readiness!
+    this.parryCooldownTimer = 100;
 
     this.isParryCountering = true;
-    this.parryCounterTimer = PLAYER_CONFIG.PARRY_COUNTER_DURATION_MS;
-    this.invulnTimer = Math.max(this.invulnTimer, 650);
+    this.parryCounterTimer = PLAYER_CONFIG.PARRY_COUNTER_DURATION_MS; // Exact 1,128 ms!
+    this.invulnTimer = Math.max(this.invulnTimer, PLAYER_CONFIG.PARRY_COUNTER_DURATION_MS);
     this.empoweredNextSpear = true;
 
     // Face the incoming threat
@@ -554,11 +584,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.setFlipX(this.facing < 0);
     }
 
-    this.play('drakon_parry_counter', true);
+    // Lock sprite onto Frame 30 (Phase 0 of 8) at exact t = 0.000 ms
+    this.anims.stop();
+    this.setFrame(30);
 
-    // Trigger GoW II audio hooks
-    soundManager.playSFX('parry_success');
-    soundManager.playSFX('parry_counter');
+    // Fire 100% original copyright-free 1,128.000 ms WAV at exact t = 0.000 ms
+    soundManager.playSFX('parry_success', { volume: 0.96 });
 
     // Trigger scene cinematic hitstop (140ms), solar burst, circular shockwave & camera punch
     const shieldX = this.x + this.facing * 14;
@@ -573,6 +604,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     } else if (sourceType === 'melee' && sourceObj && sourceObj.applyParryStun) {
       sourceObj.applyParryStun(PLAYER_CONFIG.PARRY_STUN_MS, this.facing);
     }
+
+    // Flare Drakon's HUD portrait with Orichalcum battle aura
+    this.scene.game.events.emit('hud-update', {
+      hp: this.hp,
+      maxHP: this.maxHP,
+      empowered: true,
+    });
   }
 
   // =========================================================================
@@ -776,11 +814,24 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     if (this.isParryCountering) {
-      this.play('drakon_parry_counter', true);
-      return;
+      const elapsed = PLAYER_CONFIG.PARRY_COUNTER_DURATION_MS - this.parryCounterTimer;
+      const inCoreBash = elapsed < PLAYER_CONFIG.PARRY_LOCK_DURATION_MS;
+      const playerMovingOrActing =
+        this.isAttacking || !onGround || (moveDir !== 0 && Math.abs(this.body.velocity.x) > 22);
+
+      // Drive exact frame 30..37 directly from elapsed ms (8 × 141 ms = 1,128 ms -> 0.000 ms drift!)
+      if (inCoreBash || !playerMovingOrActing) {
+        const frameOffset = Math.min(7, Math.max(0, Math.floor(elapsed / 141)));
+        if (this.anims.isPlaying) this.anims.stop();
+        this.setFrame(30 + frameOffset);
+        return;
+      }
     }
     if (this.isParrying) {
-      this.play('drakon_parry_stance', true);
+      const stanceElapsed = PLAYER_CONFIG.PARRY_WINDOW_MS - this.parryWindowTimer;
+      const stanceIdx = Math.min(3, Math.max(0, Math.floor(stanceElapsed / 65)));
+      if (this.anims.isPlaying) this.anims.stop();
+      this.setFrame(26 + stanceIdx);
       return;
     }
     if (this.isAttacking) {
@@ -833,7 +884,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.auraGfx.fillCircle(this.x, this.body.bottom - 2, 4);
     }
 
-    // Active Parry Shield Golden Fleece Aura
+    // Active Parry Stance Shield Golden Fleece Aura
     if (this.isParrying) {
       const sx = this.x + this.facing * 12;
       const sy = this.y - 3;
@@ -842,6 +893,44 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.auraGfx.strokeCircle(sx, sy, r);
       this.auraGfx.fillStyle(0xe5a93c, 0.24);
       this.auraGfx.fillCircle(sx, sy, r - 1);
+    }
+
+    // Synchronized 1,128ms Golden Fleece Parry Counter Aura (0.000 ms drift with audio!)
+    if (this.isParryCountering && this.parryCounterTimer > 0) {
+      const total = PLAYER_CONFIG.PARRY_COUNTER_DURATION_MS; // 1128 ms
+      const elapsed = total - this.parryCounterTimer;
+      const progress = Phaser.Math.Clamp(elapsed / total, 0, 1);
+      const fade = Math.pow(1 - progress, 1.15);
+
+      const sx = this.x + this.facing * (elapsed < 423 ? 15 : 11);
+      const sy = this.y - 3;
+
+      // Rotating 6-point Orichalcum Solar Crest around the Golden Fleece shield
+      const haloR = 15 + Math.sin(progress * Math.PI * 3) * 3;
+      this.auraGfx.lineStyle(2.2, 0xffdf7e, 0.92 * fade);
+      this.auraGfx.strokeCircle(sx, sy, haloR);
+      this.auraGfx.fillStyle(0xffe082, 0.26 * fade);
+      this.auraGfx.fillCircle(sx, sy, haloR - 2);
+
+      const rot = progress * Math.PI * 3.5 * this.facing;
+      this.auraGfx.lineStyle(1.5, 0xffffff, 0.88 * fade);
+      for (let k = 0; k < 6; k++) {
+        const ang = rot + (k * Math.PI) / 3;
+        const rIn = haloR - 4;
+        const rOut = haloR + 5 * fade;
+        this.auraGfx.strokeLineShape(
+          new Phaser.Geom.Line(
+            sx + Math.cos(ang) * rIn,
+            sy + Math.sin(ang) * rIn,
+            sx + Math.cos(ang) * rOut,
+            sy + Math.sin(ang) * rOut
+          )
+        );
+      }
+
+      // Subtle golden Orichalcum body rim around Drakon fading out cleanly at exact 1,128 ms
+      this.auraGfx.lineStyle(1.5, 0xe5a93c, 0.55 * fade);
+      this.auraGfx.strokeCircle(this.x, this.y, 19 + progress * 4);
     }
 
     // Empowered Spear / Slash gleam

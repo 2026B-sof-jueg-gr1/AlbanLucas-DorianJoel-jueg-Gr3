@@ -294,9 +294,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.game.events.emit('hud-banner', {
-      speaker: 'CÓDICE DE ORICALCO',
+      speaker: 'DRAKON — PODER DE ORICALCO',
       text: '¡Centinela destruido con el Vellocino! El paso megalítico se ha abierto.',
-      portraitKey: 'hud_portrait_drakon',
+      portraitKey: 'hud_portrait_drakon_fierce',
       durationMs: 3200,
     });
   }
@@ -445,7 +445,7 @@ export class GameScene extends Phaser.Scene {
         this.game.events.emit('hud-banner', {
           speaker: 'RELIQUIA DESPERTADA — VELLOCINO DE ORO',
           text: '¡Pulsa [K] o [X] justo al recibir el proyectil del Centinela para devolver una ESFERA SOLAR!',
-          portraitKey: 'hud_portrait_drakon',
+          portraitKey: 'hud_portrait_drakon_fierce',
           durationMs: 4200,
         });
       });
@@ -578,47 +578,88 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
-   * Iconic God of War II Kratos-style Golden Fleece Parry FX:
-   * - Radial solar burst + expanding circular golden shockwave + 18 incandescent sparks
-   * - 140 ms Physics Hitstop / Freeze-Frame
-   * - Camera zoom punch (1.0 -> 1.06 -> 1.0) + crisp shake
+   * Synchronized 1,128 ms Golden Fleece Parry FX (0 ms drift with parry_vellocino_aeterna.wav):
+   *  - 0..141 ms:    Physics Hitstop + blinding impact star-flash on shield
+   *  - 141..564 ms:  Dual expanding Orichalcum shockwave rings + camera zoom punch
+   *  - 0..1,128 ms:  Rotating Greek Solar Sigil & golden corona decaying to 0 at exact 1,128 ms
    */
   executeGoWParryFX(x, y) {
-    // 1. 140 ms Hitstop
+    const totalMs = PLAYER_CONFIG.PARRY_COUNTER_DURATION_MS; // 1128 ms exact!
+
+    // 1. 141 ms Hitstop (Frame 0 exact)
     this.hitstopRemainingMs = PLAYER_CONFIG.PARRY_HITSTOP_MS;
     this.physics.world.pause();
 
     // 2. Camera Zoom Punch & Shake
     const cam = this.cameras.main;
-    cam.shake(150, 0.009);
-    cam.zoomTo(1.06, 65, 'Quad.easeOut', true, (_camera, progress) => {
+    cam.shake(180, 0.0095);
+    cam.zoomTo(1.065, 85, 'Quad.easeOut', true, (_camera, progress) => {
       if (progress === 1) {
-        cam.zoomTo(1.0, 145, 'Quad.easeInOut', true);
+        cam.zoomTo(1.0, 220, 'Quad.easeInOut', true);
       }
     });
 
-    // 3. Radial Solar Flash + Expanding Golden Circular Shockwave
+    // 3. Synchronized 1,128 ms Multi-Stage Solar Shockwave & Rotating Orichalcum Sigil
     const waveGfx = this.add.graphics().setDepth(26);
-    const waveState = { radius: 6, alpha: 1.0 };
+    const fxState = { p: 0 };
 
     this.tweens.add({
-      targets: waveState,
-      radius: 82,
-      alpha: 0,
-      duration: 290,
-      ease: 'Cubic.easeOut',
+      targets: fxState,
+      p: 1,
+      duration: totalMs, // Exact 1,128 ms matching parry_vellocino_aeterna.wav!
+      ease: 'Linear',
       onUpdate: () => {
         waveGfx.clear();
-        // Outer Orichalcum shockwave ring
-        waveGfx.lineStyle(4, 0xe5a93c, waveState.alpha);
-        waveGfx.strokeCircle(x, y, waveState.radius);
-        // Inner white-hot solar ring
-        waveGfx.lineStyle(2, 0xffffff, waveState.alpha * 0.95);
-        waveGfx.strokeCircle(x, y, waveState.radius * 0.72);
-        // Initial blinding radial core flash
-        if (waveState.radius < 34) {
-          waveGfx.fillStyle(0xfff8d6, waveState.alpha * 0.85);
-          waveGfx.fillCircle(x, y, 22 - waveState.radius * 0.4);
+        const p = fxState.p; // 0..1 across 1,128 ms
+        const ms = p * totalMs;
+
+        // Stage A (0..180 ms): Blinding white-gold shield catch star-flash
+        if (ms < 180) {
+          const fAlpha = 1 - ms / 180;
+          waveGfx.fillStyle(0xffffff, fAlpha * 0.92);
+          waveGfx.fillCircle(x, y, 22 * (0.6 + 0.4 * (ms / 180)));
+          waveGfx.lineStyle(2.5, 0xffe082, fAlpha);
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4;
+            const len = 14 + (ms / 180) * 20;
+            waveGfx.strokeLineShape(
+              new Phaser.Geom.Line(x, y, x + Math.cos(a) * len, y + Math.sin(a) * len)
+            );
+          }
+        }
+
+        // Stage B (120..620 ms): Expanding Solar Shockwave Rings (aligns with 141ms sub-boom!)
+        if (ms >= 110 && ms <= 640) {
+          const wp = (ms - 110) / 530;
+          const easeOut = 1 - Math.pow(1 - wp, 3);
+          const rad = 10 + easeOut * 86;
+          const wAlpha = (1 - wp) * 0.95;
+
+          waveGfx.lineStyle(4, 0xe5a93c, wAlpha);
+          waveGfx.strokeCircle(x, y, rad);
+          waveGfx.lineStyle(2, 0xffffff, wAlpha * 0.9);
+          waveGfx.strokeCircle(x, y, rad * 0.76);
+        }
+
+        // Stage C (0..1,128 ms): Rotating Orichalcum Solar Crest decaying cleanly to 0 at 1,128 ms
+        const sigilAlpha = Math.pow(1 - p, 1.35) * 0.82;
+        if (sigilAlpha > 0.01) {
+          const sigilR = 16 + Math.sin(p * Math.PI) * 10;
+          const rot = p * Math.PI * 2.5;
+          waveGfx.lineStyle(1.6, 0xffe082, sigilAlpha);
+          waveGfx.strokeCircle(x, y, sigilR);
+
+          for (let k = 0; k < 8; k++) {
+            const ang = rot + (k * Math.PI) / 4;
+            waveGfx.strokeLineShape(
+              new Phaser.Geom.Line(
+                x + Math.cos(ang) * (sigilR - 3),
+                y + Math.sin(ang) * (sigilR - 3),
+                x + Math.cos(ang) * (sigilR + 4),
+                y + Math.sin(ang) * (sigilR + 4)
+              )
+            );
+          }
         }
       },
       onComplete: () => {
@@ -626,11 +667,16 @@ export class GameScene extends Phaser.Scene {
       },
     });
 
-    // 4. Incandescent radial sparks
+    // 4. Incandescent radial sparks + golden lingering embers up to 1,128 ms
     this.spawnParticleBurst(x, y, 'vfx_spark', 18, {
-      speed: 185,
-      lifespan: 340,
+      speed: 195,
+      lifespan: 480,
       scale: 1.35,
+    });
+    this.spawnParticleBurst(x, y, 'vfx_spark', 10, {
+      speed: 68,
+      lifespan: totalMs,
+      scale: 0.95,
     });
   }
 
@@ -775,6 +821,40 @@ export class GameScene extends Phaser.Scene {
     this.scene.pause(SCENES.GAME);
   }
 
+  /**
+   * Checks a generous frontal Golden Fleece shield hitbox while Drakon is parrying
+   * so parrying enemy attacks or projectiles triggers `parry_vellocino_aeterna.wav` immediately on shield contact.
+   */
+  checkActiveParryShield() {
+    const p = this.player;
+    const shieldW = 30;
+    const shieldH = 38;
+    const sx = p.facing > 0 ? p.x - 4 : p.x - shieldW + 4;
+    const sy = p.y - shieldH * 0.5;
+    const shieldRect = new Phaser.Geom.Rectangle(sx, sy, shieldW, shieldH);
+
+    // 1. Check enemy projectiles hitting the shield
+    for (const proj of this.projectilesGroup.getChildren()) {
+      if (!proj.active || proj.isReflected) continue;
+      if (Phaser.Geom.Intersects.RectangleToRectangle(shieldRect, proj.getBounds())) {
+        p.triggerParrySuccess(proj, 'projectile');
+        return;
+      }
+    }
+
+    // 2. Check melee enemies hitting the shield
+    for (const enemy of this.enemiesGroup.getChildren()) {
+      if (!enemy.active || enemy.isDead || enemy.stunTimer > 0) continue;
+      const eb = enemy.body
+        ? new Phaser.Geom.Rectangle(enemy.body.x, enemy.body.y, enemy.body.width, enemy.body.height)
+        : enemy.getBounds();
+      if (Phaser.Geom.Intersects.RectangleToRectangle(shieldRect, eb)) {
+        p.triggerParrySuccess(enemy, 'melee');
+        return;
+      }
+    }
+  }
+
   // =========================================================================
   // MAIN FRAME LOOP
   // =========================================================================
@@ -806,9 +886,12 @@ export class GameScene extends Phaser.Scene {
 
     if (this.levelCompleted) return;
 
-    // Handle active GoW II Parry Hitstop Freeze-Frame (`140 ms`)
+    // Handle active Golden Fleece Parry Hitstop Freeze-Frame (`141 ms`) while keeping 1,128ms Parry timer in 1:1 sync!
     if (this.hitstopRemainingMs > 0) {
       this.hitstopRemainingMs -= delta;
+      if (this.player && !this.player.isDead) {
+        this.player.tickParryDuringHitstop(time, delta);
+      }
       if (this.hitstopRemainingMs <= 0) {
         this.hitstopRemainingMs = 0;
         if (this.physics.world.isPaused) {
@@ -828,6 +911,11 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.player.update(time, delta);
+
+    // Responsive frontal Golden Fleece Shield check against enemy projectiles & enemies while parrying
+    if (this.player.isParrying && !this.player.isDead) {
+      this.checkActiveParryShield();
+    }
 
     for (const enemy of this.enemiesGroup.getChildren()) {
       if (enemy.active && !enemy.isDead) {

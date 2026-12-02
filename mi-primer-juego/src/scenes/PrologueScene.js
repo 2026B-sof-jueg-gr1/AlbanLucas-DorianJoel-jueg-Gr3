@@ -83,34 +83,31 @@ export class PrologueScene extends Phaser.Scene {
   }
 
   createOverlayUI() {
-    const ui = this.add.graphics().setDepth(10);
+    this.dialogueBoxGeom = {
+      boxX: 14,
+      boxY: 255,
+      boxW: GAME_WIDTH - 28,
+      boxH: 96,
+    };
+    const { boxX, boxY, boxW, boxH } = this.dialogueBoxGeom;
 
-    // Lower semi-transparent dialogue frame (y: 256..352) leaving upper 70% clear for fresco
-    const boxX = 16;
-    const boxY = 258;
-    const boxW = GAME_WIDTH - 32;
-    const boxH = 92;
+    // Ornate 16-bit Dialogue Frame + Speaker Ribbon + Portrait Well
+    this.dialogueChromeGfx = this.add.graphics().setDepth(10);
 
-    ui.fillStyle(0x080b12, 0.93);
-    ui.fillRoundedRect(boxX, boxY, boxW, boxH, 5);
-    ui.lineStyle(2, 0xe5a93c, 0.95);
-    ui.strokeRoundedRect(boxX, boxY, boxW, boxH, 5);
-    ui.lineStyle(1, 0xffe082, 0.35);
-    ui.strokeRoundedRect(boxX + 3, boxY + 3, boxW - 6, boxH - 6, 3);
+    // Character Portrait inside left sculpted 72x72 frame
+    this.prologuePortrait = this.add
+      .image(boxX + 46, boxY + 48, 'prologue_portrait_drakon')
+      .setDisplaySize(72, 72)
+      .setDepth(11);
 
-    // Greek meander pattern along top of dialogue box
-    ui.fillStyle(0xe5a93c, 0.72);
-    for (let x = boxX + 10; x < boxX + boxW - 14; x += 12) {
-      ui.fillRect(x, boxY + 5, 7, 2);
-      ui.fillRect(x, boxY + 5, 2, 4);
-    }
+    this.portraitFrameGfx = this.add.graphics().setDepth(12);
 
     // Chapter Header Pill (top-left over fresco frame)
     const headerBg = this.add.graphics().setDepth(12);
-    headerBg.fillStyle(0x080b12, 0.82);
-    headerBg.fillRoundedRect(20, 14, 275, 22, 4);
-    headerBg.lineStyle(1, 0xe5a93c, 0.85);
-    headerBg.strokeRoundedRect(20, 14, 275, 22, 4);
+    headerBg.fillStyle(0x080b12, 0.86);
+    headerBg.fillRoundedRect(20, 14, 285, 22, 4);
+    headerBg.lineStyle(1.5, 0xe5a93c, 0.9);
+    headerBg.strokeRoundedRect(20, 14, 285, 22, 4);
 
     this.chapterText = this.add
       .text(30, 25, '', {
@@ -122,25 +119,39 @@ export class PrologueScene extends Phaser.Scene {
       .setOrigin(0, 0.5)
       .setDepth(13);
 
-    // Slide progress indicator (`1 / 6`)
-    this.progressText = this.add
-      .text(boxX + 12, boxY + 16, 'I / VI', {
-        fontFamily: '"Press Start 2P", monospace',
-        fontSize: '7px',
-        color: '#E5A93C',
+    // Speaker Nameplate inside header ribbon
+    this.speakerText = this.add
+      .text(boxX + 104, boxY + 10, '', {
+        fontFamily: '"Cinzel", Georgia, serif',
+        fontSize: '11px',
+        fontStyle: '700',
+        color: '#FFE082',
+        letterSpacing: 1,
       })
-      .setDepth(12);
+      .setDepth(13);
+
+    // Slide progress indicator (`ESCENA 1 / 6`) aligned right on header ribbon
+    this.progressText = this.add
+      .text(boxX + boxW - 14, boxY + 12, 'ESCENA 1 / 6', {
+        fontFamily: '"Press Start 2P", monospace',
+        fontSize: '6.5px',
+        color: '#FFE082',
+      })
+      .setOrigin(1, 0)
+      .setDepth(13);
 
     // Narrative Typewriter Text
     this.dialogueText = this.add
-      .text(boxX + 12, boxY + 30, '', {
+      .text(boxX + 96, boxY + 31, '', {
         fontFamily: 'Georgia, "Cinzel", serif',
-        fontSize: '12px',
+        fontSize: '11.5px',
         color: '#F8FAFC',
-        lineSpacing: 4,
-        wordWrap: { width: boxW - 125 },
+        lineSpacing: 3.5,
+        wordWrap: { width: boxW - 210 },
       })
       .setDepth(12);
+
+    this.drawPrologueDialogueChrome('prologue_portrait_drakon');
 
     // `OMITIR PRÓLOGO >>` Button (Top-Right)
     const skipW = 148;
@@ -225,6 +236,153 @@ export class PrologueScene extends Phaser.Scene {
       .setDepth(9)
       .setInteractive();
     screenZone.on('pointerdown', () => this.handleAdvanceInput());
+  }
+
+  resolveProloguePortraitKey(desiredKey) {
+    if (desiredKey && this.textures.exists(desiredKey)) return desiredKey;
+    const fallbackMap = {
+      prologue_portrait_drakon: 'hud_portrait_drakon',
+      prologue_portrait_drakon_fierce: 'hud_portrait_drakon_fierce',
+      prologue_portrait_hyperion: 'hud_portrait_hyperion',
+    };
+    const fb = fallbackMap[desiredKey];
+    if (fb && this.textures.exists(fb)) return fb;
+    return 'hud_portrait_drakon';
+  }
+
+  applySpeakerAndPortrait(speaker, portraitKey) {
+    const resolved = this.resolveProloguePortraitKey(portraitKey);
+    if (this.speakerText) {
+      this.speakerText.setText(speaker || 'CÓDICE DE ORICALCO');
+    }
+    this.drawPrologueDialogueChrome(portraitKey || resolved);
+    if (this.prologuePortrait && this.textures.exists(resolved)) {
+      this.prologuePortrait.setTexture(resolved);
+      this.prologuePortrait.setDisplaySize(72, 72);
+    }
+  }
+
+  drawPrologueDialogueChrome(portraitKey) {
+    const { boxX, boxY, boxW, boxH } = this.dialogueBoxGeom;
+    const isHyperion = String(portraitKey).includes('hyperion');
+    const isFierce = String(portraitKey).includes('fierce');
+
+    const theme = isHyperion
+      ? {
+          ribbonFill: 0x2b1e4a,
+          ribbonTrim: 0x9f7aea,
+          outerGold: 0xe5a93c,
+          innerRim: 0x6b46c1,
+          speakerHex: '#F3E8FF',
+          emblemCol: 0xffd447,
+        }
+      : isFierce
+        ? {
+            ribbonFill: 0x451a14,
+            ribbonTrim: 0xffd447,
+            outerGold: 0xffc93c,
+            innerRim: 0xd97706,
+            speakerHex: '#FFF3B0',
+            emblemCol: 0xfffbeb,
+          }
+        : {
+            ribbonFill: 0x133b43,
+            ribbonTrim: 0xe5a93c,
+            outerGold: 0xe5a93c,
+            innerRim: 0x1f727d,
+            speakerHex: '#FFE082',
+            emblemCol: 0xffe082,
+          };
+
+    this.dialogueChromeGfx.clear();
+    this.portraitFrameGfx.clear();
+
+    // 1. Outer silhouette & Slate-Abyssal Dialogue Chamber
+    this.dialogueChromeGfx.fillStyle(0x04060b, 0.98);
+    this.dialogueChromeGfx.fillRect(boxX - 1, boxY - 1, boxW + 2, boxH + 2);
+    this.dialogueChromeGfx.fillStyle(0x131b27, 0.97);
+    this.dialogueChromeGfx.fillRect(boxX, boxY, boxW, boxH);
+    this.dialogueChromeGfx.fillStyle(0x0c121b, 0.97);
+    this.dialogueChromeGfx.fillRect(boxX + 4, boxY + 26, boxW - 8, boxH - 30);
+
+    // 2. Double-Beveled Orichalcum Border
+    this.dialogueChromeGfx.lineStyle(2, theme.outerGold, 1);
+    this.dialogueChromeGfx.strokeRect(boxX + 1, boxY + 1, boxW - 2, boxH - 2);
+    this.dialogueChromeGfx.lineStyle(1, theme.innerRim, 0.65);
+    this.dialogueChromeGfx.strokeRect(boxX + 4, boxY + 4, boxW - 8, boxH - 8);
+
+    this.dialogueChromeGfx.fillStyle(0xfff0a8, 0.85);
+    this.dialogueChromeGfx.fillRect(boxX + 2, boxY + 1, boxW - 4, 1);
+
+    // 3. Speaker Header Ribbon (to the right of portrait well)
+    const rx = boxX + 92;
+    const ry = boxY + 7;
+    const rw = boxW - 100;
+    const rh = 19;
+    this.dialogueChromeGfx.fillStyle(theme.ribbonFill, 0.96);
+    this.dialogueChromeGfx.fillRect(rx, ry, rw, rh);
+    this.dialogueChromeGfx.lineStyle(1, theme.ribbonTrim, 0.85);
+    this.dialogueChromeGfx.strokeRect(rx, ry, rw, rh);
+
+    // Spartan / Atlantean Medallion Emblem on Ribbon Left
+    this.dialogueChromeGfx.fillStyle(theme.emblemCol, 1);
+    this.dialogueChromeGfx.fillRect(rx + 4, ry + 7, 5, 5);
+    this.dialogueChromeGfx.fillStyle(0x080b10, 1);
+    this.dialogueChromeGfx.fillRect(rx + 6, ry + 9, 1, 1);
+
+    // Subtle Greek Meander (Greca) pattern dynamically spaced between speaker title and scene counter
+    const minMeanderX = this.speakerText
+      ? Math.max(rx + 250, Math.ceil(this.speakerText.x + this.speakerText.width + 14))
+      : rx + 250;
+    const maxMeanderX = this.progressText
+      ? Math.floor(this.progressText.x - this.progressText.width - 14)
+      : boxX + boxW - 105;
+    this.dialogueChromeGfx.fillStyle(theme.outerGold, 0.45);
+    for (let mx = minMeanderX; mx <= maxMeanderX - 6; mx += 10) {
+      this.dialogueChromeGfx.fillRect(mx, ry + 5, 6, 1);
+      this.dialogueChromeGfx.fillRect(mx + 5, ry + 5, 1, 5);
+      this.dialogueChromeGfx.fillRect(mx + 2, ry + 9, 4, 1);
+      this.dialogueChromeGfx.fillRect(mx + 2, ry + 10, 1, 3);
+      this.dialogueChromeGfx.fillRect(mx, ry + 13, 6, 1);
+    }
+
+    // 4 Corner Clasps on Dialogue Box
+    const drawCornerClasp = (cx, cy) => {
+      this.dialogueChromeGfx.fillStyle(0x06080d, 1);
+      this.dialogueChromeGfx.fillRect(cx - 1, cy - 1, 6, 6);
+      this.dialogueChromeGfx.fillStyle(0xffe082, 1);
+      this.dialogueChromeGfx.fillRect(cx, cy, 4, 4);
+      this.dialogueChromeGfx.fillStyle(0x8f5929, 1);
+      this.dialogueChromeGfx.fillRect(cx + 2, cy + 2, 2, 2);
+    };
+    drawCornerClasp(boxX, boxY);
+    drawCornerClasp(boxX + boxW - 4, boxY);
+    drawCornerClasp(boxX, boxY + boxH - 4);
+    drawCornerClasp(boxX + boxW - 4, boxY + boxH - 4);
+
+    // 5. Recessed Portrait Well & Chiseled Gold Frame (72x72 centered at boxX+46, boxY+48)
+    const px = boxX + 10;
+    const py = boxY + 12;
+    const ps = 72;
+
+    this.dialogueChromeGfx.fillStyle(0x19222e, 1);
+    this.dialogueChromeGfx.fillRect(px, py, ps, ps);
+
+    this.portraitFrameGfx.lineStyle(2, theme.outerGold, 1);
+    this.portraitFrameGfx.strokeRect(px - 1, py - 1, ps + 2, ps + 2);
+    this.portraitFrameGfx.lineStyle(1, 0x06080d, 0.92);
+    this.portraitFrameGfx.strokeRect(px, py, ps, ps);
+
+    // 4 Corner Rivets on Portrait Frame
+    this.portraitFrameGfx.fillStyle(0xfff3b0, 1);
+    this.portraitFrameGfx.fillRect(px - 2, py - 2, 4, 4);
+    this.portraitFrameGfx.fillRect(px + ps - 2, py - 2, 4, 4);
+    this.portraitFrameGfx.fillRect(px - 2, py + ps - 2, 4, 4);
+    this.portraitFrameGfx.fillRect(px + ps - 2, py + ps - 2, 4, 4);
+
+    if (this.speakerText) {
+      this.speakerText.setColor(theme.speakerHex);
+    }
   }
 
   createParticlePool() {
@@ -320,10 +478,12 @@ export class PrologueScene extends Phaser.Scene {
       outgoing.classList.remove('visible');
     }
 
-    // Update UI headers
+    // Update UI headers & Character Portrait
     this.chapterText.setText(`${slide.roman}  •  ${slide.title}`);
     this.progressText.setText(`ESCENA ${index + 1} / ${PROLOGUE_SLIDES.length}`);
     this.nextBtnLabel.setText(index === PROLOGUE_SLIDES.length - 1 ? 'DESPERTAR >' : 'SIGUIENTE >');
+    this.midSwitched = false;
+    this.applySpeakerAndPortrait(slide.speaker, slide.portrait);
 
     // Particles, Flash, Shake & Sound Hooks
     this.configureParticlesForSlide(slide.particles);
@@ -346,13 +506,14 @@ export class PrologueScene extends Phaser.Scene {
     }
 
     // Start Typewriter Text
-    this.startTypewriter(slide.text);
+    this.startTypewriter(slide);
   }
 
-  startTypewriter(text) {
+  startTypewriter(slide) {
     if (this.typewriterTimer) {
       this.typewriterTimer.remove(false);
     }
+    const text = slide.text;
     this.fullSlideText = text;
     this.charIndex = 0;
     this.isTyping = true;
@@ -363,6 +524,14 @@ export class PrologueScene extends Phaser.Scene {
       repeat: text.length - 1,
       callback: () => {
         this.charIndex++;
+        if (
+          !this.midSwitched &&
+          slide.midSwitchAtChar &&
+          this.charIndex >= slide.midSwitchAtChar
+        ) {
+          this.midSwitched = true;
+          this.applySpeakerAndPortrait(slide.midSpeaker, slide.midPortrait);
+        }
         this.dialogueText.setText(this.fullSlideText.slice(0, this.charIndex));
         if (this.charIndex >= this.fullSlideText.length) {
           this.isTyping = false;
@@ -377,6 +546,17 @@ export class PrologueScene extends Phaser.Scene {
     if (this.isTyping) {
       if (this.typewriterTimer) this.typewriterTimer.remove(false);
       this.isTyping = false;
+      if (
+        !this.midSwitched &&
+        this.currentSlide &&
+        this.currentSlide.midSwitchAtChar
+      ) {
+        this.midSwitched = true;
+        this.applySpeakerAndPortrait(
+          this.currentSlide.midSpeaker,
+          this.currentSlide.midPortrait
+        );
+      }
       this.dialogueText.setText(this.fullSlideText);
       soundManager.playSFX('ui_click');
       return;

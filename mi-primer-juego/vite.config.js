@@ -10,6 +10,19 @@ import path from 'node:path';
 function scanAudioFolder(rootDir) {
   const result = { bgm: {}, sfx: {} };
   const allowedExts = ['.wav', '.mp3', '.ogg'];
+
+  // Map `parry_success` strictly to our copyright-free 1,128ms original WAV
+  const origParryWav = path.resolve(
+    rootDir,
+    'assets',
+    'audio',
+    'sfx',
+    'parry_vellocino_aeterna.wav'
+  );
+  if (fs.existsSync(origParryWav)) {
+    result.sfx.parry_success = './assets/audio/sfx/parry_vellocino_aeterna.wav';
+  }
+
   for (const sub of ['bgm', 'sfx']) {
     const dir = path.resolve(rootDir, 'assets', 'audio', sub);
     if (fs.existsSync(dir)) {
@@ -75,7 +88,11 @@ function copyRootStaticFolders(folders) {
         const srcDir = path.resolve(process.cwd(), folder);
         const destDir = path.resolve(outDir, folder);
         if (fs.existsSync(srcDir)) {
-          fs.cpSync(srcDir, destDir, { recursive: true });
+          fs.cpSync(srcDir, destDir, {
+            recursive: true,
+            // Exclude the copyrighted reference MP3 from production builds
+            filter: (src) => path.basename(src) !== 'Parry_Vellocino.mp3',
+          });
         }
       }
       const audioOutDir = path.resolve(outDir, 'assets', 'audio');

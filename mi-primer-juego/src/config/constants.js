@@ -81,11 +81,13 @@ export const PLAYER_CONFIG = {
   SPEAR_DAMAGE: 1,
   SPEAR_EMPOWERED_DAMAGE: 2,
 
-  // Golden Fleece Parry (God of War II style)
+  // Golden Fleece Parry (Synchronized 1:1 with 1,128.000 ms original Parry WAV — 0 ms drift)
   PARRY_WINDOW_MS: 260,
   PARRY_COOLDOWN_MS: 450,
-  PARRY_HITSTOP_MS: 140,
-  PARRY_COUNTER_DURATION_MS: 300,
+  PARRY_AUDIO_DURATION_MS: 1128, // 54,144 samples @ 48,000 Hz = 1,128.000 ms exact (8 × 141 ms)
+  PARRY_HITSTOP_MS: 141,         // Frame 0 exact (141 ms)
+  PARRY_LOCK_DURATION_MS: 423,   // Core 3-frame shield bash lock (3 × 141 ms), follow-through to 1128 ms
+  PARRY_COUNTER_DURATION_MS: 1128,
   PARRY_STUN_MS: 1500,
   PARRY_REFLECT_MULTIPLIER: 2.0,
   PARRY_REFLECT_DAMAGE: 10,
@@ -116,7 +118,7 @@ export const AUDIO_MANIFEST = {
     wall_jump: './assets/audio/sfx/wall_jump.wav',
     spear_attack: './assets/audio/sfx/spear_attack.wav',
     parry_activate: './assets/audio/sfx/parry_activate.wav',
-    parry_success: './assets/audio/sfx/parry_success.wav',
+    parry_success: './assets/audio/sfx/parry_vellocino_aeterna.wav',
     parry_counter: './assets/audio/sfx/parry_counter.wav',
     hurt: './assets/audio/sfx/hurt.wav',
     enemy_hit: './assets/audio/sfx/enemy_hit.wav',

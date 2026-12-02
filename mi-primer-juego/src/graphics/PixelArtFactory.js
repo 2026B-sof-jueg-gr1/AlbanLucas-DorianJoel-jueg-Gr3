@@ -471,7 +471,7 @@ export class PixelArtFactory {
   static generateDrakonSheet(scene) {
     const FW = 64;
     const FH = 48;
-    const TOTAL = 32;
+    const TOTAL = 40;
     const { canvas, ctx } = makeCanvas(FW * TOTAL, FH);
 
     const renderSpartanFrame = (frameIndex, pose) => {
@@ -842,34 +842,126 @@ export class PixelArtFactory {
       }
 
       // ---------------------------------------------------------------------
-      // 7. GOLDEN FLEECE SHIELD ON PARRY (Round Spartan/Ram Golden Shield!)
+      // 7. GOLDEN FLEECE SHIELD ON PARRY (Articulated Multi-Phase Animation!)
       // ---------------------------------------------------------------------
       if (pose.frontLeftArm && pose.parry) {
         const lsx = shoulderX + 3;
         const lsy = shoulderY + 2;
-        const shieldX = pose.parry === 'counter' ? cx + 12 : cx + 9;
-        const shieldY = shoulderY + 4;
-        drawCapsule(lsx, lsy, 2.5, shieldX - 2, shieldY, 2.1, skinPal, 12);
+        const phase = pose.parryPhase ?? 0;
 
-        // Round Golden Hoplon / Golden Fleece Ram Shield (like the shield in reference!)
-        for (let py = -6; py <= 6; py++) {
-          for (let pxOff = -4; pxOff <= 4; pxOff++) {
-            const nd = (pxOff / 4.2) ** 2 + (py / 6.2) ** 2;
+        let shieldX = cx + 9;
+        let shieldY = shoulderY + 4;
+        let rxScale = 4.4;
+        let ryScale = 6.4;
+        let whiteFlash = false;
+
+        if (pose.parry === 'stance') {
+          const stanceOffsets = [
+            { dx: 7, dy: 6, rx: 4.0, ry: 6.0 },
+            { dx: 9, dy: 4, rx: 4.4, ry: 6.4 },
+            { dx: 10, dy: 3, rx: 4.6, ry: 6.6 },
+            { dx: 9, dy: 4, rx: 4.4, ry: 6.4 },
+          ];
+          const st = stanceOffsets[phase % 4];
+          shieldX = cx + st.dx;
+          shieldY = shoulderY + st.dy;
+          rxScale = st.rx;
+          ryScale = st.ry;
+        } else if (pose.parry === 'counter') {
+          // 8-frame choreographed Golden Fleece Counter (8 × 141 ms = 1,128 ms exact!)
+          const counterPoses = [
+            { dx: 8,  dy: 4, rx: 4.8, ry: 6.8, flash: true },  // 0: 0..141ms   Shield catch & blinding flash
+            { dx: 10, dy: 4, rx: 5.0, ry: 7.0, flash: false }, // 1: 141..282ms Orichalcum coil & charge
+            { dx: 15, dy: 3, rx: 5.4, ry: 7.4, flash: true },  // 2: 282..423ms Mighty Solar Shield Bash!
+            { dx: 16, dy: 3, rx: 5.2, ry: 7.2, flash: false }, // 3: 423..564ms Full Shockwave Release
+            { dx: 13, dy: 3, rx: 4.8, ry: 6.8, flash: false }, // 4: 564..705ms Golden Reverberation I
+            { dx: 11, dy: 4, rx: 4.6, ry: 6.6, flash: false }, // 5: 705..846ms Golden Reverberation II
+            { dx: 9,  dy: 4, rx: 4.4, ry: 6.4, flash: false }, // 6: 846..987ms Spear Empowerment Transfer
+            { dx: 8,  dy: 5, rx: 4.2, ry: 6.2, flash: false }, // 7: 987..1128ms Poised Guard Recovery
+          ];
+          const cp = counterPoses[Math.min(7, phase)];
+          shieldX = cx + cp.dx;
+          shieldY = shoulderY + cp.dy;
+          rxScale = cp.rx;
+          ryScale = cp.ry;
+          whiteFlash = cp.flash;
+        }
+
+        // Muscular arm driving the Golden Fleece shield + glowing Orichalcum veins
+        drawCapsule(lsx, lsy, 2.6, shieldX - 2, shieldY, 2.2, skinPal, 12);
+        setP((lsx + shieldX) * 0.5, lsy + 1, whiteFlash ? '#FFFFFF' : '#FFE082', 13);
+        setP(shieldX - 3, shieldY, '#FFD25A', 13);
+
+        // Round Golden Fleece Ram Hoplon Shield
+        const maxPy = Math.ceil(ryScale);
+        const maxPx = Math.ceil(rxScale);
+        for (let py = -maxPy; py <= maxPy; py++) {
+          for (let pxOff = -maxPx; pxOff <= maxPx; pxOff++) {
+            const nd = (pxOff / rxScale) ** 2 + (py / ryScale) ** 2;
             if (nd <= 1.0) {
               let c = goldArmor.mid;
-              if (nd > 0.72) c = goldArmor.spec; // Bright golden shield rim!
-              else if (pxOff < 0) c = goldArmor.shade;
+              if (whiteFlash && nd < 0.55) c = '#FFFFFF';
+              else if (nd > 0.72) c = whiteFlash ? '#FFFFFF' : goldArmor.spec;
+              else if (pxOff < -1) c = goldArmor.shade;
               else c = goldArmor.hi;
+
+              // Diagonal sheen sweep during active parry stance
+              if (pose.parry === 'stance' && Math.abs(pxOff + py - (phase * 3 - 4)) <= 1) {
+                c = '#FFFFFF';
+              }
               setP(shieldX + pxOff, shieldY + py, c, 13);
             }
           }
         }
-        setP(shieldX, shieldY - 1, '#00F5D4', 14);
+
+        // Golden Ram Horn Curls & Glowing Cyan/Solar Core on Shield Boss
+        setP(shieldX - 1, shieldY - 2, '#FFF3B0', 14);
+        setP(shieldX + 1, shieldY - 2, '#FFF3B0', 14);
+        setP(shieldX, shieldY, whiteFlash ? '#FFFFFF' : '#00F5D4', 14);
         setP(shieldX + 2, shieldY - 1, '#FFFFFF', 14);
 
+        // Phase-specific Solar Shock-Arcs, Sparks & Empowered Spear Gleam during Counter!
         if (pose.parry === 'counter') {
-          drawLinePx(cx - 6, shoulderY + 5, cx + 26, shoulderY + 4, '#FFE082', 14, 1);
-          for (let s = 0; s < 6; s++) setP(cx + 24 + s, shoulderY + 4, '#FFFFFF', 15);
+          if (phase === 0) {
+            // Impact cross-sparks on shield catch
+            for (let r = 1; r <= 4; r++) {
+              setP(shieldX + 4 + r, shieldY - r, '#FFFFFF', 15);
+              setP(shieldX + 4 + r, shieldY + r, '#FFE082', 15);
+            }
+          } else if (phase === 1) {
+            // Coiling Orichalcum charge ring around shield + glowing visor eyes
+            setP(shoulderX + 3, shoulderY - 5, '#FFFFFF', 15);
+            for (let a = -6; a <= 6; a += 2) {
+              setP(shieldX + 5, shieldY + a, '#FFE082', 15);
+            }
+          } else if (phase === 2 || phase === 3) {
+            // Double Radiant Solar Crescent Wave blasted forward from the Golden Fleece!
+            const waveX = phase === 2 ? shieldX + 6 : shieldX + 9;
+            const span = phase === 2 ? 9 : 11;
+            for (let wy = -span; wy <= span; wy++) {
+              const arc = Math.round((1 - (wy / (span + 1)) ** 2) * 5);
+              setP(waveX + arc, shieldY + wy, '#E5A93C', 14);
+              setP(waveX + arc + 1, shieldY + wy, '#FFE885', 15);
+              if (Math.abs(wy) <= span - 3) {
+                setP(waveX + arc + 2, shieldY + wy, '#FFFFFF', 15);
+              }
+            }
+            // Golden lightning beam charging along spear
+            drawLinePx(cx - 8, shoulderY + 5, cx + 25, shoulderY + 4, '#FFE082', 14, 1);
+          } else if (phase === 4 || phase === 5) {
+            // Rising golden Orichalcum embers off shield & bracers
+            const lift = (phase - 3) * 2;
+            setP(shieldX + 4, shieldY - 5 - lift, '#FFE082', 15);
+            setP(shieldX + 7, shieldY - 2 - lift, '#FFFFFF', 15);
+            setP(shieldX + 3, shieldY + 4 - lift, '#00F5D4', 15);
+          } else if (phase === 6) {
+            // Empowered golden star glint condensing on Drakon's spear tip
+            setP(cx + 19, shoulderY + 7, '#FFFFFF', 15);
+            setP(cx + 18, shoulderY + 7, '#FFE082', 15);
+            setP(cx + 20, shoulderY + 7, '#FFE082', 15);
+            setP(cx + 19, shoulderY + 6, '#FFE082', 15);
+            setP(cx + 19, shoulderY + 8, '#FFE082', 15);
+          }
         }
       }
 
@@ -1033,39 +1125,57 @@ export class PixelArtFactory {
       frontLeg: { hipDx: 2, kneeDx: 5, kneeDy: 6, footDx: 6, footDy: 14 },
     });
 
-    // --- 26..27: Golden Fleece Parry Stance ---
-    [0, 1].forEach((p) => {
+    // --- 26..29: 4-Frame Golden Fleece Parry Stance (260 ms active guard window) ---
+    [0, 1, 2, 3].forEach((p) => {
       renderSpartanFrame(26 + p, {
-        hipY: 1,
-        lean: 1.8,
+        cx: p === 0 ? 0 : 1,
+        hipY: p >= 1 ? 1 : 0,
+        lean: 1.2 + p * 0.35,
+        crestWhip: p * 0.4,
         frontLeftArm: true,
         parry: 'stance',
+        parryPhase: p,
         backLeg: { hipDx: -3, kneeDx: -5, kneeDy: 6, footDx: -7, footDy: 13 },
         frontLeg: { hipDx: 3, kneeDx: 6, kneeDy: 5, footDx: 7, footDy: 13 },
         rElbowDx: -5,
         rElbowDy: 3,
         rHandDx: -1,
         rHandDy: 5,
-        spearTilt: -0.1,
+        spearTilt: -0.12,
       });
     });
 
-    // --- 28..29: Golden Fleece Parry Counter ---
-    [0, 1].forEach((p) => {
-      renderSpartanFrame(28 + p, {
-        cx: 2,
-        hipY: 1,
-        lean: 3.0,
+    // --- 30..37: 8-Frame Synchronized Golden Fleece Parry Counter (8 × 141 ms = 1,128 ms exact!) ---
+    const parryCounterKeyframes = [
+      // 30 (0..141ms): Shield Impact Catch (Hitstop Freeze)
+      { cx: -1, hipY: 1, lean: 0.8, crestWhip: -1.2, backLeg: { hipDx: -3, kneeDx: -6, kneeDy: 6, footDx: -8, footDy: 13 }, frontLeg: { hipDx: 3, kneeDx: 5, kneeDy: 5, footDx: 6, footDy: 13 }, rElbowDx: -6, rElbowDy: 3, rHandDx: -2, rHandDy: 5, spearTilt: -0.18 },
+      // 31 (141..282ms): Deep Orichalcum Charge Coil
+      { cx: 0, hipY: 2, torsoCompress: -0.5, lean: 2.0, crestWhip: -0.5, backLeg: { hipDx: -3, kneeDx: -6, kneeDy: 5, footDx: -9, footDy: 12 }, frontLeg: { hipDx: 3, kneeDx: 6, kneeDy: 4, footDx: 7, footDy: 12 }, rElbowDx: -6, rElbowDy: 2, rHandDx: -3, rHandDy: 4, spearTilt: -0.22 },
+      // 32 (282..423ms): Explosive Solar Shield Bash Peak!
+      { cx: 4, hipY: 1, lean: 3.8, crestWhip: 2.8, backLeg: { hipDx: -3, kneeDx: -7, kneeDy: 6, footDx: -11, footDy: 13 }, frontLeg: { hipDx: 3, kneeDx: 8, kneeDy: 5, footDx: 9, footDy: 13 }, rElbowDx: -4, rElbowDy: 2, rHandDx: 1, rHandDy: 4, spearTilt: 0.02 },
+      // 33 (423..564ms): Full Solar Shockwave Extension
+      { cx: 4, hipY: 1, lean: 3.4, crestWhip: 2.4, backLeg: { hipDx: -3, kneeDx: -7, kneeDy: 6, footDx: -10, footDy: 13 }, frontLeg: { hipDx: 3, kneeDx: 7, kneeDy: 5, footDx: 9, footDy: 13 }, rElbowDx: -4, rElbowDy: 3, rHandDx: 1, rHandDy: 4, spearTilt: 0.04 },
+      // 34 (564..705ms): Golden Reverberation & Crest Settle
+      { cx: 3, hipY: 1, lean: 2.6, crestWhip: 1.4, backLeg: { hipDx: -3, kneeDx: -6, kneeDy: 6, footDx: -9, footDy: 13 }, frontLeg: { hipDx: 3, kneeDx: 7, kneeDy: 5, footDx: 8, footDy: 13 }, rElbowDx: -4, rElbowDy: 3, rHandDx: 2, rHandDy: 5, spearTilt: 0.06 },
+      // 35 (705..846ms): Drawing Shield Back to Guard
+      { cx: 2, hipY: 1, lean: 2.0, crestWhip: 0.6, backLeg: { hipDx: -2, kneeDx: -5, kneeDy: 6, footDx: -7, footDy: 13 }, frontLeg: { hipDx: 2, kneeDx: 6, kneeDy: 5, footDx: 7, footDy: 13 }, rElbowDx: -4, rElbowDy: 4, rHandDx: 2, rHandDy: 5, spearTilt: 0.08 },
+      // 36 (846..987ms): Spear Empowerment Condensing
+      { cx: 1, hipY: 0, lean: 1.3, crestWhip: 0.2, backLeg: { hipDx: -2, kneeDx: -4, kneeDy: 6, footDx: -6, footDy: 14 }, frontLeg: { hipDx: 2, kneeDx: 5, kneeDy: 6, footDx: 6, footDy: 14 }, rElbowDx: -3, rElbowDy: 4, rHandDx: 3, rHandDy: 5, spearTilt: 0.10 },
+      // 37 (987..1128ms): Heroic Ready Stance Completion
+      { cx: 0, hipY: 0, lean: 0.6, crestWhip: 0, backLeg: { hipDx: -2, kneeDx: -3, kneeDy: 6, footDx: -5, footDy: 14 }, frontLeg: { hipDx: 2, kneeDx: 4, kneeDy: 6, footDx: 5, footDy: 14 }, rElbowDx: -3, rElbowDy: 4, rHandDx: 3, rHandDy: 5, spearTilt: 0.12 },
+    ];
+    parryCounterKeyframes.forEach((kf, idx) => {
+      renderSpartanFrame(30 + idx, {
+        ...kf,
         frontLeftArm: true,
         parry: 'counter',
-        backLeg: { hipDx: -3, kneeDx: -6, kneeDy: 6, footDx: -9, footDy: 13 },
-        frontLeg: { hipDx: 3, kneeDx: 7, kneeDy: 5, footDx: 8, footDy: 13 },
+        parryPhase: idx,
       });
     });
 
-    // --- 30..31: Hurt ---
+    // --- 38..39: Hurt ---
     [0, 1].forEach((h) => {
-      renderSpartanFrame(30 + h, {
+      renderSpartanFrame(38 + h, {
         cx: -3,
         lean: -2.2,
         headDx: -2,
@@ -1504,46 +1614,53 @@ export class PixelArtFactory {
   // 8. HUD PORTRAITS & RELIC BOX ICONS
   // =========================================================================
   static generateHUDAssets(scene) {
-    // Drakon HUD Portrait (36x36 — Golden Spartan Helmet + Golden Cuirass & Teal Collar, No Cape)
-    {
-      const { canvas, ctx } = makeCanvas(36, 36);
-      outlinedRect(ctx, 0, 0, 36, 36, '#121824', '#E5A93C', '#243047');
-      // Golden Muscle Cuirass Shoulders + Teal Scarf Collar
-      outlinedRect(ctx, 4, 27, 28, 8, '#DF9B28', '#080A10', '#FFD25A', '#9E6218');
-      px(ctx, 8, 26, '#175E6B', 20, 3);
-      px(ctx, 16, 27, '#FFF6C2', 4, 2); // Golden collar clasp
-
-      // Segmented Scarlet-Orange Spartan Crest
-      for (let x = 8; x <= 27; x++) {
-        const arch = Math.round((1 - ((x - 17.5) / 10.5) ** 2) * 5);
+    // Fallback Drakon HUD Portrait (only used if external portrait assets failed to load)
+    if (!scene.textures.exists('hud_portrait_drakon')) {
+      const { canvas, ctx } = makeCanvas(38, 38);
+      outlinedRect(ctx, 0, 0, 38, 38, '#19222E', '#E5A93C', '#243047');
+      outlinedRect(ctx, 4, 28, 30, 9, '#DF9B28', '#080A10', '#FFD25A', '#9E6218');
+      px(ctx, 8, 27, '#175E6B', 22, 3);
+      px(ctx, 11, 28, '#FFF6C2', 4, 3);
+      for (let x = 8; x <= 28; x++) {
+        const arch = Math.round((1 - ((x - 18) / 11) ** 2) * 5);
         px(ctx, x, 8 - arch, '#630E14', 1, arch + 4);
-        px(ctx, x, 8 - arch, '#E6392E', 1, 3);
-        px(ctx, x, 8 - arch, '#FF704D', 1, 1);
+        px(ctx, x, 8 - arch, '#C92228', 1, 3);
       }
-      // Golden Corinthian Spartan Helmet
-      outlinedRect(ctx, 10, 9, 16, 18, '#DF9B28', '#080A10', '#FFF6C2', '#9E6218');
-      px(ctx, 13, 15, '#080A10', 10, 3);
-      px(ctx, 17, 15, '#FFD25A', 2, 5); // Golden nasal guard
-      px(ctx, 17, 20, '#080A10', 2, 6);
-      px(ctx, 14, 16, '#FFE082', 2, 1);
-      px(ctx, 20, 16, '#FFE082', 2, 1);
+      outlinedRect(ctx, 11, 9, 16, 18, '#DF9B28', '#080A10', '#FFF6C2', '#9E6218');
+      px(ctx, 14, 15, '#080A10', 10, 3);
+      px(ctx, 18, 15, '#FFD25A', 2, 5);
       addSingleTexture(scene, 'hud_portrait_drakon', canvas);
     }
 
-    // Arkhon Hyperion Portrait (36x36 — Golden Mask with Glowing Eyes)
-    {
-      const { canvas, ctx } = makeCanvas(36, 36);
-      outlinedRect(ctx, 0, 0, 36, 36, '#120E1A', '#E5A93C', '#291F38');
-      // Dark hooded hair
-      px(ctx, 7, 5, '#090B10', 22, 28);
-      // Golden Atlantean Mask
-      outlinedRect(ctx, 11, 9, 14, 19, '#C98A2C', '#080A10', '#FFF3B0', '#6E4715');
-      // Glowing amber/gold eyes
-      px(ctx, 13, 15, '#FF9F1C', 4, 2);
-      px(ctx, 19, 15, '#FF9F1C', 4, 2);
-      px(ctx, 14, 15, '#FFFFFF', 2, 1);
-      px(ctx, 20, 15, '#FFFFFF', 2, 1);
-      px(ctx, 16, 23, '#4F2E15', 4, 1);
+    if (!scene.textures.exists('hud_icon_drakon')) {
+      scene.textures.addCanvas(
+        'hud_icon_drakon',
+        scene.textures.get('hud_portrait_drakon').getSourceImage()
+      );
+    }
+
+    if (!scene.textures.exists('hud_portrait_drakon_fierce')) {
+      scene.textures.addCanvas(
+        'hud_portrait_drakon_fierce',
+        scene.textures.get('hud_portrait_drakon').getSourceImage()
+      );
+    }
+
+    if (!scene.textures.exists('hud_icon_drakon_fierce')) {
+      scene.textures.addCanvas(
+        'hud_icon_drakon_fierce',
+        scene.textures.get('hud_portrait_drakon_fierce').getSourceImage()
+      );
+    }
+
+    // Fallback Arkhon Hyperion Portrait (only used if external portrait asset failed to load)
+    if (!scene.textures.exists('hud_portrait_hyperion')) {
+      const { canvas, ctx } = makeCanvas(38, 38);
+      outlinedRect(ctx, 0, 0, 38, 38, '#19222E', '#E5A93C', '#291F38');
+      px(ctx, 7, 5, '#2A1F4A', 24, 30);
+      outlinedRect(ctx, 12, 9, 14, 19, '#9C8A78', '#080A10', '#FFF3B0', '#4A3E35');
+      px(ctx, 14, 15, '#FFD447', 4, 2);
+      px(ctx, 20, 15, '#FFD447', 4, 2);
       addSingleTexture(scene, 'hud_portrait_hyperion', canvas);
     }
 
@@ -1581,7 +1698,7 @@ export class PixelArtFactory {
       }
     };
 
-    // Drakon (32 organic articulated frames)
+    // Drakon (40 organic articulated frames — Parry Counter locked to exact 1,128ms audio duration!)
     safeCreate({ key: 'drakon_idle', frames: scene.anims.generateFrameNumbers('drakon', { start: 0, end: 3 }), frameRate: 6, repeat: -1 });
     safeCreate({ key: 'drakon_run', frames: scene.anims.generateFrameNumbers('drakon', { start: 4, end: 11 }), frameRate: 14, repeat: -1 });
     safeCreate({ key: 'drakon_jump', frames: scene.anims.generateFrameNumbers('drakon', { start: 12, end: 13 }), frameRate: 8, repeat: -1 });
@@ -1589,9 +1706,9 @@ export class PixelArtFactory {
     safeCreate({ key: 'drakon_wall_run', frames: scene.anims.generateFrameNumbers('drakon', { start: 16, end: 19 }), frameRate: 15, repeat: -1 });
     safeCreate({ key: 'drakon_wall_slide', frames: scene.anims.generateFrameNumbers('drakon', { start: 20, end: 21 }), frameRate: 8, repeat: -1 });
     safeCreate({ key: 'drakon_spear_attack', frames: scene.anims.generateFrameNumbers('drakon', { start: 22, end: 25 }), frameRate: 22, repeat: 0 });
-    safeCreate({ key: 'drakon_parry_stance', frames: scene.anims.generateFrameNumbers('drakon', { start: 26, end: 27 }), frameRate: 9, repeat: -1 });
-    safeCreate({ key: 'drakon_parry_counter', frames: scene.anims.generateFrameNumbers('drakon', { start: 28, end: 29 }), frameRate: 10, repeat: -1 });
-    safeCreate({ key: 'drakon_hurt', frames: scene.anims.generateFrameNumbers('drakon', { start: 30, end: 31 }), frameRate: 10, repeat: -1 });
+    safeCreate({ key: 'drakon_parry_stance', frames: scene.anims.generateFrameNumbers('drakon', { start: 26, end: 29 }), duration: 260, repeat: 0 });
+    safeCreate({ key: 'drakon_parry_counter', frames: scene.anims.generateFrameNumbers('drakon', { start: 30, end: 37 }), duration: 1128, repeat: 0 });
+    safeCreate({ key: 'drakon_hurt', frames: scene.anims.generateFrameNumbers('drakon', { start: 38, end: 39 }), frameRate: 10, repeat: -1 });
 
     // Deployable Wings of Icarus (only shown while gliding in mid-air!)
     safeCreate({ key: 'icaro_deploy', frames: scene.anims.generateFrameNumbers('wings_icaro', { start: 0, end: 1 }), frameRate: 16, repeat: 0 });

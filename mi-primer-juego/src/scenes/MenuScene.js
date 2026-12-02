@@ -832,9 +832,9 @@ export class MenuScene extends Phaser.Scene {
       '• [P] o [ESC]: Pausar Partida',
       '',
       'VIDA DE ESPARTA (5 GOLPES)',
-      '• Cuentas con 5 segmentos de vida.',
+      '• Barra continua de resistencia (5 HP).',
       '• Las Ánforas de Ambrosía restauran',
-      '  +1 o +2 segmentos perdidos.',
+      '  +1 o +2 puntos de vida perdidos.',
     ].join('\n');
 
     const rightCol = [

@@ -6,8 +6,14 @@ mi-primer-juego/node_modules/
 dist/
 mi-primer-juego/dist/
 
+# Local reference audio (excluded to avoid copyright in repository)
+mi-primer-juego/assets/audio/Parry_Vellocino.mp3
+
 # Local Vite & OS files
 *.local
 .vite/
 .DS_Store
 Thumbs.db
+
+# Copyrighted reference audio (replaced by original synthesized parry_vellocino_aeterna.wav)
+mi-primer-juego/assets/audio/Parry_Vellocino.mp3

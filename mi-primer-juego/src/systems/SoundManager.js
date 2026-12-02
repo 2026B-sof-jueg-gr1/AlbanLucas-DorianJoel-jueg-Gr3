@@ -75,6 +75,7 @@ class SoundManager {
     }
 
     for (const key of Object.keys(AUDIO_MANIFEST.sfx)) {
+      if (key === 'parry_success') continue; // Preloaded directly from ./assets/audio/sfx/parry_vellocino_aeterna.wav
       const url = this.availableExternal.sfx[key];
       if (url) {
         scene.load.audio(`sfx_${key}`, url);
