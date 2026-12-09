@@ -1,52 +1,69 @@
 import Phaser from 'phaser';
-import { PLAYER_CONFIG, RELICS } from '../config/constants.js';
+import { PLAYER_CONFIG, RELICS, WEAPONS, APPEARANCES } from '../config/constants.js';
 import soundManager from '../systems/SoundManager.js';
 
 /**
- * Player — Capitán Drakon ("El Desterrado de Bronce")
+ * Player — Capitán Drakon
  *
- * Core Mechanics:
- *  1. 5-Hit Segmented Health (`maxHP = 5`) with knockback + 1.2s invulnerability.
- *  2. Single-Use Wall Run & Wall Jump (`lastWallSide` + `wallJumpUsedOnCurrentSide`):
- *     - Climbs upward ~250ms (`WALL_RUN`) then slides (`WALL_SLIDE`).
- *     - Diagonal `WALL_JUMP` locks horizontal control ~140ms for crisp arc.
- *     - STRICT RULE: Once used on a wall side ('left' or 'right'), CANNOT grab/climb/jump
- *       on that same side again until touching ground (`body.blocked.down`) OR touching
- *       an OPPOSITE wall (`otherSide !== lastWallSide`).
- *  3. Golden Fleece Parry (`K` / `X` — God of War II Kratos Style):
- *     - 260ms active window, 450ms whiff cooldown.
- *     - On hit: radial solar flash, expanding circular golden shockwave, 140ms hitstop,
- *       camera zoom + shake, reflects projectiles at 2x speed as Solar Orichalcum Spheres,
- *       or stuns melee attackers for 1.5s.
- *  4. Chained Spear Attack (`J` / `Z`) + Variable Jump + Coyote Time + Jump Buffer + SMW Relic Item Box.
+ * Tres Apariencias Narrativas:
+ *  - 'soldier': Prólogo Jugable (Alejandría, 48 a.C.) — casco corintio, capa escarlata, sin cicatrices.
+ *  - 'base':    Estado Base / El Desterrado de Bronce (Mundo 1) — sin casco ni capa, cabello oscuro, cicatrices doradas.
+ *  - 'fleece':  Portador del Vellocino de Oro (tras vencer al Jefe Jaguar) — hombrera/guantelete de Vellocino permanente.
+ *
+ * Mecánicas Principales:
+ *  1. Vida continua de 5 golpes (`maxHP = 5`) + invulnerabilidad 1.2s.
+ *  2. Wall Run & Wall Jump estricto de 1 solo uso por pared.
+ *  3. Alternancia de Armas `[1]` Lanza Encadenada / `[2]` Khopesh de Oricalco (desbloqueable con Dédalo en Mundo 2).
+ *  4. Golpe Descendente en el Aire (`Abajo [S/↓] + Ataque [J/Z]`): pogo táctico que daña y rebota hacia arriba.
+ *  5. Parry Solar del Vellocino de Oro (`[K]` / `[X]` — permanente al obtener el Vellocino del Jaguar, sin Item Box).
+ *  6. Interacción con Atriles Informativos y NPCs mediante `[E]`.
  */
 export class Player extends Phaser.Physics.Arcade.Sprite {
-  constructor(scene, x, y) {
-    super(scene, x, y, 'drakon', 0);
+  constructor(scene, x, y, options = {}) {
+    const initialHasFleece =
+      typeof options.hasGoldenFleece === 'boolean'
+        ? options.hasGoldenFleece
+        : Boolean(scene.registry.get('hasGoldenFleece'));
+    const initialAppearance =
+      options.appearance ||
+      (initialHasFleece ? APPEARANCES.FLEECE : APPEARANCES.BASE);
+
+    super(scene, x, y, `drakon_${initialAppearance}`, 0);
     this.scene = scene;
 
     scene.add.existing(this);
     scene.physics.add.existing(this);
 
     this.setDepth(20);
-    // Symmetric 16x34 hitbox centered at X=32 so flipX never shifts physics collision box
-    this.body.setSize(16, 34);
-    this.body.setOffset(24, 11);
+    // 32-Bit HD Sprite (144x112 native pixels rendered at 0.5x -> 72x56 world units, 86px-tall crisp hero!)
+    // Symmetric 16x34 world hitbox (32x68 unscaled texture px) centered at X=72, feet baseline Y=105!
+    this.setScale(0.5);
+    this.body.setSize(32, 68);
+    this.body.setOffset(56, 37);
     this.body.setMaxVelocity(340, PLAYER_CONFIG.MAX_FALL_SPEED);
 
-    // Health & Relics
-    this.maxHP = PLAYER_CONFIG.MAX_HP; // 5 hits
-    this.hp = this.maxHP;
-    this.activeRelic = RELICS.GOLDEN_FLEECE;
-    this.reserveRelic = null;
+    // Narrative Appearance & Permanent Relics (ZERO Item Box!)
+    this.appearance = initialAppearance;
+    this.hasGoldenFleece = initialHasFleece;
     this.hasIcarusWings = Boolean(scene.registry.get('hasIcarusWings'));
     this.isGliding = false;
     this.glideFeatherTimer = 0;
-    this.fleeceAwakenedBannerShown = false;
+
+    // Weapon Arsenal (`[1]` Spear, `[2]` Khopesh of Orichalcum — unlocked in World 2 by Daedalus)
+    this.activeWeapon = WEAPONS.SPEAR;
+    this.unlockedWeapons = {
+      [WEAPONS.SPEAR]: true,
+      [WEAPONS.KHOPESH]: Boolean(scene.registry.get('hasKhopesh')),
+    };
+
+    // Health
+    this.maxHP = PLAYER_CONFIG.MAX_HP; // 5 hits
+    this.hp = this.maxHP;
 
     // Facing & Movement State
     this.facing = 1;
     this.isDead = false;
+    this.inputLocked = false;
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.isJumping = false;
@@ -62,14 +79,16 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.wallDetachHoldTimer = 0;
     this.wallParticleTimer = 0;
 
-    // Combat: Chained Spear
+    // Combat: Chained Spear [1], Khopesh [2], & Aerial Downward Attack
     this.isAttacking = false;
+    this.isDownAttacking = false;
+    this.hasPogoBouncedThisSwing = false;
     this.spearTimer = 0;
     this.spearCooldownTimer = 0;
     this.empoweredNextSpear = false;
     this.hitTargetsThisSwing = new Set();
 
-    // Combat: Golden Fleece Parry (GoW II style)
+    // Combat: Golden Fleece Parry (Unlocked permanently after defeating Jaguar Boss)
     this.isParrying = false;
     this.parryWindowTimer = 0;
     this.parryCooldownTimer = 0;
@@ -95,7 +114,29 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.auraGfx = scene.add.graphics().setDepth(21);
 
     this.setupInputs();
-    this.play('drakon_idle');
+    this.play(this.animKey('idle'));
+  }
+
+  animKey(suffix) {
+    return `drakon_${this.appearance}_${suffix}`;
+  }
+
+  setAppearance(variant) {
+    if (!variant || this.appearance === variant) return;
+    this.appearance = variant;
+    const texKey = `drakon_${variant}`;
+    if (this.scene.textures.exists(texKey)) {
+      this.setTexture(texKey, 0);
+    }
+    this.play(this.animKey('idle'), true);
+    this.emitHUDUpdate(false);
+  }
+
+  grantGoldenFleece() {
+    this.hasGoldenFleece = true;
+    this.scene.registry.set('hasGoldenFleece', true);
+    this.setAppearance(APPEARANCES.FLEECE);
+    this.emitHUDUpdate(false);
   }
 
   setupInputs() {
@@ -105,13 +146,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       left: Phaser.Input.Keyboard.KeyCodes.A,
       right: Phaser.Input.Keyboard.KeyCodes.D,
       up: Phaser.Input.Keyboard.KeyCodes.W,
+      down: Phaser.Input.Keyboard.KeyCodes.S,
       space: Phaser.Input.Keyboard.KeyCodes.SPACE,
       attackJ: Phaser.Input.Keyboard.KeyCodes.J,
       attackZ: Phaser.Input.Keyboard.KeyCodes.Z,
       parryK: Phaser.Input.Keyboard.KeyCodes.K,
       parryX: Phaser.Input.Keyboard.KeyCodes.X,
-      swapRelic: Phaser.Input.Keyboard.KeyCodes.E,
+      interact: Phaser.Input.Keyboard.KeyCodes.E,
+      weapon1: Phaser.Input.Keyboard.KeyCodes.ONE,
+      weapon2: Phaser.Input.Keyboard.KeyCodes.TWO,
     });
+  }
+
+  consumeInteractPress() {
+    return Phaser.Input.Keyboard.JustDown(this.keys.interact);
   }
 
   update(time, delta) {
@@ -123,9 +171,21 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     this.tickTimers(delta);
 
+    const onGround = this.body.blocked.down;
+
+    if (this.inputLocked) {
+      this.body.setAccelerationX(0);
+      this.body.setDragX(2400);
+      this.hideIcarusWings();
+      this.updateAnimations(onGround, 0);
+      this.renderVisualOverlays(time, false);
+      return;
+    }
+
     const moveLeft = this.cursors.left.isDown || this.keys.left.isDown;
     const moveRight = this.cursors.right.isDown || this.keys.right.isDown;
     const moveDir = (moveRight ? 1 : 0) - (moveLeft ? 1 : 0);
+    const downHeld = this.cursors.down.isDown || this.keys.down.isDown;
 
     const jumpJustPressed =
       Phaser.Input.Keyboard.JustDown(this.cursors.up) ||
@@ -148,22 +208,25 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       Phaser.Input.Keyboard.JustDown(this.keys.parryK) ||
       Phaser.Input.Keyboard.JustDown(this.keys.parryX);
 
-    const swapJustPressed = Phaser.Input.Keyboard.JustDown(this.keys.swapRelic);
-
-    if (swapJustPressed && this.reserveRelic) {
-      this.swapRelicBox();
+    // Quick Weapon Switching (`[1]` Chained Spear / `[2]` Khopesh of Orichalcum)
+    if (Phaser.Input.Keyboard.JustDown(this.keys.weapon1)) {
+      this.switchWeapon(WEAPONS.SPEAR);
+    } else if (Phaser.Input.Keyboard.JustDown(this.keys.weapon2)) {
+      this.switchWeapon(WEAPONS.KHOPESH);
     }
 
     if (jumpJustPressed) {
       this.jumpBufferTimer = PLAYER_CONFIG.JUMP_BUFFER_MS;
     }
 
-    const onGround = this.body.blocked.down;
-
     // 1. Ground Recharge of Coyote Time & Single-Use Wall State
     if (onGround) {
       this.coyoteTimer = PLAYER_CONFIG.COYOTE_TIME_MS;
       this.isJumping = false;
+      if (this.isDownAttacking) {
+        this.isDownAttacking = false;
+        this.isAttacking = false;
+      }
       if (this.wallState !== 'NONE') {
         this.exitWallState(false);
       }
@@ -181,14 +244,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
-    // 3. Golden Fleece Parry Input (`K` / `X`)
+    // 3. Golden Fleece Parry Input (`K` / `X` — unlocked permanently after defeating Jaguar Boss)
     if (parryJustPressed && this.canStartParry()) {
       this.startParryStance();
     }
 
-    // 4. Chained Spear Input (`J` / `Z`)
+    // 4. Weapon Attack Input (`J` / `Z`) — Aerial Downward Attack if holding `S` / `↓` in mid-air!
     if (attackJustPressed && this.canStartSpear()) {
-      this.startSpearAttack();
+      if (!onGround && downHeld) {
+        this.startDownwardAerialAttack();
+      } else {
+        this.startSpearAttack();
+      }
     }
 
     // 5. Wall Run & Wall Slide Logic (Single-Use Strict Rule)
@@ -306,6 +373,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.spearTimer -= delta;
       if (this.spearTimer <= 0) {
         this.isAttacking = false;
+        this.isDownAttacking = false;
+        this.hasPogoBouncedThisSwing = false;
         this.empoweredNextSpear = false;
         this.hitTargetsThisSwing.clear();
       }
@@ -534,9 +603,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   // =========================================================================
-  // GOLDEN FLEECE PARRY (GOD OF WAR II STYLE)
+  // GOLDEN FLEECE PARRY (PERMANENT RELIC GRANTED BY THE JAGUAR BOSS)
   // =========================================================================
   canStartParry() {
+    if (!this.hasGoldenFleece) return false;
     const inCoreParryBash =
       this.isParryCountering &&
       PLAYER_CONFIG.PARRY_COUNTER_DURATION_MS - this.parryCounterTimer <
@@ -554,6 +624,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.exitWallState(true);
     }
     this.isAttacking = false;
+    this.isDownAttacking = false;
     this.isParryCountering = false;
     this.parryCounterTimer = 0;
     this.isParrying = true;
@@ -561,7 +632,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.setVelocityX(this.body.velocity.x * 0.2);
 
     soundManager.playSFX('parry_activate');
-    this.play('drakon_parry_stance', false);
+    this.play(this.animKey('parry_stance'), false);
   }
 
   /**
@@ -614,8 +685,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   // =========================================================================
-  // CHAINED SPEAR ATTACK
+  // WEAPON SWITCHING [1]/[2], CHAINED SPEAR, KHOPESH & AERIAL DOWNWARD ATTACK
   // =========================================================================
+  switchWeapon(weaponId) {
+    if (!this.unlockedWeapons[weaponId]) {
+      soundManager.playSFX('ui_click');
+      return;
+    }
+    if (this.activeWeapon === weaponId) return;
+    this.activeWeapon = weaponId;
+    soundManager.playSFX('ui_click');
+    this.emitHUDUpdate(false);
+  }
+
   canStartSpear() {
     return (
       !this.isAttacking &&
@@ -626,30 +708,76 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   startSpearAttack() {
+    const isKhopesh = this.activeWeapon === WEAPONS.KHOPESH;
     this.isAttacking = true;
-    this.spearTimer = PLAYER_CONFIG.SPEAR_DURATION_MS;
-    this.spearCooldownTimer = PLAYER_CONFIG.SPEAR_COOLDOWN_MS;
+    this.isDownAttacking = false;
+    this.spearTimer = isKhopesh ? PLAYER_CONFIG.KHOPESH_DURATION_MS : PLAYER_CONFIG.SPEAR_DURATION_MS;
+    this.spearCooldownTimer = isKhopesh
+      ? PLAYER_CONFIG.KHOPESH_COOLDOWN_MS
+      : PLAYER_CONFIG.SPEAR_COOLDOWN_MS;
     this.hitTargetsThisSwing.clear();
     soundManager.playSFX('spear_attack');
-    this.play('drakon_spear_attack', true);
+    this.play(this.animKey(isKhopesh ? 'khopesh_attack' : 'spear_attack'), true);
+  }
+
+  startDownwardAerialAttack() {
+    this.isAttacking = true;
+    this.isDownAttacking = true;
+    this.hasPogoBouncedThisSwing = false;
+    this.spearTimer = PLAYER_CONFIG.DOWN_ATTACK_DURATION_MS;
+    this.spearCooldownTimer = PLAYER_CONFIG.DOWN_ATTACK_COOLDOWN_MS;
+    this.hitTargetsThisSwing.clear();
+    soundManager.playSFX('spear_attack');
+    this.play(this.animKey('down_attack'), true);
   }
 
   checkSpearHits() {
-    const reach = PLAYER_CONFIG.SPEAR_RANGE_X;
-    const height = PLAYER_CONFIG.SPEAR_RANGE_Y;
-    const hx = this.facing > 0 ? this.body.right - 2 : this.body.left - reach + 2;
-    const hy = this.y - height * 0.55;
-    const spearRect = new Phaser.Geom.Rectangle(hx, hy, reach, height);
+    const isKhopesh = this.activeWeapon === WEAPONS.KHOPESH;
+    let attackRect;
 
-    const damage = this.empoweredNextSpear
-      ? PLAYER_CONFIG.SPEAR_EMPOWERED_DAMAGE
-      : PLAYER_CONFIG.SPEAR_DAMAGE;
+    if (this.isDownAttacking) {
+      // Aerial Downward Plunge / Crescent Sweep Hitbox strictly below Drakon
+      const w = isKhopesh ? 44 : 28;
+      const h = isKhopesh ? 32 : 44;
+      attackRect = new Phaser.Geom.Rectangle(this.x - w * 0.5, this.body.bottom - 4, w, h);
+    } else {
+      const reach = isKhopesh ? PLAYER_CONFIG.KHOPESH_RANGE_X : PLAYER_CONFIG.SPEAR_RANGE_X;
+      const height = isKhopesh ? PLAYER_CONFIG.KHOPESH_RANGE_Y : PLAYER_CONFIG.SPEAR_RANGE_Y;
+      const hx = this.facing > 0 ? this.body.right - 2 : this.body.left - reach + 2;
+      const hy = this.y - height * 0.55;
+      attackRect = new Phaser.Geom.Rectangle(hx, hy, reach, height);
+    }
 
+    const baseDmg = isKhopesh ? PLAYER_CONFIG.KHOPESH_DAMAGE : PLAYER_CONFIG.SPEAR_DAMAGE;
+    const empDmg = isKhopesh
+      ? PLAYER_CONFIG.KHOPESH_EMPOWERED_DAMAGE
+      : PLAYER_CONFIG.SPEAR_EMPOWERED_DAMAGE;
+    const damage = this.empoweredNextSpear ? empDmg : baseDmg;
+
+    let connected = false;
     if (this.scene.damageEnemiesInRect) {
-      this.scene.damageEnemiesInRect(spearRect, damage, this.facing, this.hitTargetsThisSwing);
+      if (this.scene.damageEnemiesInRect(attackRect, damage, this.facing, this.hitTargetsThisSwing)) {
+        connected = true;
+      }
     }
     if (this.scene.smashUrnsInRect) {
-      this.scene.smashUrnsInRect(spearRect, this.hitTargetsThisSwing);
+      if (this.scene.smashUrnsInRect(attackRect, this.hitTargetsThisSwing)) {
+        connected = true;
+      }
+    }
+
+    // Tactical Aerial Pogo Bounce when Downward Attack hits an enemy, Boss, or urn!
+    if (this.isDownAttacking && connected && !this.hasPogoBouncedThisSwing) {
+      this.hasPogoBouncedThisSwing = true;
+      this.body.setVelocityY(PLAYER_CONFIG.DOWN_ATTACK_POGO_VY);
+      this.lastWallSide = null;
+      this.wallJumpUsedOnCurrentSide = false;
+      if (this.scene.spawnParticleBurst) {
+        this.scene.spawnParticleBurst(this.x, this.body.bottom + 14, 'vfx_spark', 9, {
+          speed: 115,
+          lifespan: 260,
+        });
+      }
     }
   }
 
@@ -671,7 +799,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     soundManager.playSFX('hurt');
     this.scene.cameras.main.shake(170, 0.007);
-    this.play('drakon_hurt', true);
+    this.play(this.animKey('hurt'), true);
 
     this.emitHUDUpdate(true);
 
@@ -734,22 +862,10 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (relicKey === RELICS.DAEDALUS_WINGS) {
       this.hasIcarusWings = true;
       this.scene.registry.set('hasIcarusWings', true);
-      if (!this.reserveRelic && this.activeRelic === RELICS.GOLDEN_FLEECE) {
-        this.reserveRelic = RELICS.DAEDALUS_WINGS;
-      }
-    } else if (this.activeRelic !== relicKey) {
-      this.reserveRelic = this.activeRelic;
-      this.activeRelic = relicKey;
+    } else if (relicKey === RELICS.GOLDEN_FLEECE) {
+      this.grantGoldenFleece();
+      return;
     }
-    this.emitHUDUpdate(false);
-  }
-
-  swapRelicBox() {
-    if (!this.reserveRelic) return;
-    const tmp = this.activeRelic;
-    this.activeRelic = this.reserveRelic;
-    this.reserveRelic = tmp;
-    soundManager.playSFX('ui_click');
     this.emitHUDUpdate(false);
   }
 
@@ -758,8 +874,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       hp: this.hp,
       maxHP: this.maxHP,
       wasDamaged,
-      activeRelic: this.activeRelic,
-      reserveRelic: this.reserveRelic,
+      appearance: this.appearance,
+      activeWeapon: this.activeWeapon,
+      unlockedWeapons: this.unlockedWeapons,
+      hasGoldenFleece: this.hasGoldenFleece,
+      hasIcarusWings: this.hasIcarusWings,
     });
   }
 
@@ -800,8 +919,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.isParrying = false;
     this.isParryCountering = false;
     this.isAttacking = false;
+    this.isDownAttacking = false;
 
-    this.play('drakon_idle', true);
+    this.play(this.animKey('idle'), true);
     this.emitHUDUpdate(false);
   }
 
@@ -810,7 +930,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // =========================================================================
   updateAnimations(onGround, moveDir) {
     if (this.hurtStunTimer > 0) {
-      this.play('drakon_hurt', true);
+      this.play(this.animKey('hurt'), true);
       return;
     }
     if (this.isParryCountering) {
@@ -835,29 +955,34 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       return;
     }
     if (this.isAttacking) {
-      this.play('drakon_spear_attack', true);
+      if (this.isDownAttacking) {
+        this.play(this.animKey('down_attack'), true);
+      } else {
+        const key = this.activeWeapon === WEAPONS.KHOPESH ? 'khopesh_attack' : 'spear_attack';
+        this.play(this.animKey(key), true);
+      }
       return;
     }
     if (this.wallState === 'WALL_RUN') {
-      this.play('drakon_wall_run', true);
+      this.play(this.animKey('wall_run'), true);
       return;
     }
     if (this.wallState === 'WALL_SLIDE') {
-      this.play('drakon_wall_slide', true);
+      this.play(this.animKey('wall_slide'), true);
       return;
     }
     if (!onGround) {
       if (this.body.velocity.y < 0) {
-        this.play('drakon_jump', true);
+        this.play(this.animKey('jump'), true);
       } else {
-        this.play('drakon_fall', true);
+        this.play(this.animKey('fall'), true);
       }
       return;
     }
     if (moveDir !== 0 && Math.abs(this.body.velocity.x) > 15) {
-      this.play('drakon_run', true);
+      this.play(this.animKey('run'), true);
     } else {
-      this.play('drakon_idle', true);
+      this.play(this.animKey('idle'), true);
     }
   }
 

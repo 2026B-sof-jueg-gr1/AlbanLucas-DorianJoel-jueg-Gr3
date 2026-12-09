@@ -49,14 +49,16 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   configureStats(config) {
+    // All 32-bit enemy sheets are authored at 2x native pixel density -> 0.5x world scale!
+    this.setScale(0.5);
     switch (this.enemyType) {
       case 'bat':
         this.maxHP = config.hp ?? 1;
         this.speed = 68;
         this.scoreValue = 100;
         this.body.setAllowGravity(false);
-        this.body.setSize(22, 18);
-        this.body.setOffset(5, 7);
+        this.body.setSize(44, 36);
+        this.body.setOffset(10, 14);
         this.play('bat_fly');
         break;
 
@@ -65,8 +67,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.speed = 74;
         this.scoreValue = 120;
         this.body.setAllowGravity(true);
-        this.body.setSize(24, 18);
-        this.body.setOffset(6, 8);
+        this.body.setSize(48, 36);
+        this.body.setOffset(12, 16);
         this.play('spider_walk');
         break;
 
@@ -80,8 +82,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.aiTimer = config.initialDelayMs ?? 900;
         this.body.setAllowGravity(true);
         this.body.setImmovable(true);
-        this.body.setSize(24, 40);
-        this.body.setOffset(12, 6);
+        this.body.setSize(48, 80);
+        this.body.setOffset(24, 12);
         this.play('sentinel_idle');
         break;
 
@@ -90,8 +92,8 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
         this.speed = 52;
         this.scoreValue = 350;
         this.body.setAllowGravity(true);
-        this.body.setSize(24, 40);
-        this.body.setOffset(10, 6);
+        this.body.setSize(48, 80);
+        this.body.setOffset(20, 14);
         this.play('guardian_walk');
         break;
     }

@@ -1,10 +1,13 @@
 /**
- * Global Constants & Tuned 16-Bit Physics Parameters
+ * Global Constants & Tuned 32-Bit HD Physics Parameters
  * Aeterna: El Códice de Oricalco
  */
 
 export const GAME_WIDTH = 640;
 export const GAME_HEIGHT = 360;
+export const RENDER_SCALE = 2; // 32-Bit Native HD Pixel Art (1280x720 canvas with 2x pixel density)
+export const RENDER_WIDTH = GAME_WIDTH * RENDER_SCALE;
+export const RENDER_HEIGHT = GAME_HEIGHT * RENDER_SCALE;
 export const TILE_SIZE = 32;
 
 export const SCENES = {
@@ -73,13 +76,25 @@ export const PLAYER_CONFIG = {
   WALL_JUMP_VEL_Y: -392,
   WALL_JUMP_LOCK_MS: 140,
 
-  // Chained Spear Attack
+  // Chained Spear Attack [1] & Khopesh of Orichalcum [2]
   SPEAR_DURATION_MS: 185,
   SPEAR_COOLDOWN_MS: 250,
   SPEAR_RANGE_X: 46,
   SPEAR_RANGE_Y: 26,
   SPEAR_DAMAGE: 1,
   SPEAR_EMPOWERED_DAMAGE: 2,
+
+  KHOPESH_DURATION_MS: 215,
+  KHOPESH_COOLDOWN_MS: 290,
+  KHOPESH_RANGE_X: 38,
+  KHOPESH_RANGE_Y: 38,
+  KHOPESH_DAMAGE: 1.5,
+  KHOPESH_EMPOWERED_DAMAGE: 3,
+
+  // Aerial Downward Attack (`S / ↓` + `J / Z` while airborne)
+  DOWN_ATTACK_DURATION_MS: 205,
+  DOWN_ATTACK_COOLDOWN_MS: 250,
+  DOWN_ATTACK_POGO_VY: -345,
 
   // Golden Fleece Parry (Synchronized 1:1 with 1,128.000 ms original Parry WAV — 0 ms drift)
   PARRY_WINDOW_MS: 260,
@@ -97,8 +112,19 @@ export const PLAYER_CONFIG = {
   KNOCKBACK_X: 195,
   KNOCKBACK_Y: -220,
 
-  // Optional Daedalus Feathers Glide (Relic Item Box secondary relic)
+  // Daedalus Icarus Wings Glide (Permanent relic granted by Daedalus at World 2 — Giza)
   GLIDE_MAX_FALL: 72,
+};
+
+export const WEAPONS = {
+  SPEAR: 'spear',
+  KHOPESH: 'khopesh',
+};
+
+export const APPEARANCES = {
+  SOLDIER: 'soldier', // Prólogo Jugable (casco corintio, penacho rojo, capa escarlata, sin cicatrices)
+  BASE: 'base',       // Estado Base — El Desterrado de Bronce (sin casco ni capa, cabello oscuro, cicatrices de Oricalco)
+  FLEECE: 'fleece',   // Portador del Vellocino de Oro (tras derrotar al Jefe Jaguar)
 };
 
 export const RELICS = {

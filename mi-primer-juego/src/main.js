@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, PLAYER_CONFIG } from './config/constants.js';
+import { RENDER_WIDTH, RENDER_HEIGHT, PLAYER_CONFIG } from './config/constants.js';
 import soundManager from './systems/SoundManager.js';
 import { BootScene } from './scenes/BootScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
@@ -15,8 +15,8 @@ async function bootstrapGame() {
   const config = {
     type: Phaser.AUTO,
     parent: 'phaser-container',
-    width: GAME_WIDTH,
-    height: GAME_HEIGHT,
+    width: RENDER_WIDTH,
+    height: RENDER_HEIGHT,
     pixelArt: true,
     antialias: false,
     roundPixels: true,

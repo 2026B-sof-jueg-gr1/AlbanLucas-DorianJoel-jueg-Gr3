@@ -158,7 +158,7 @@ export function buildLevel1_2Data() {
     id: '1-2',
     name: '1-2: EL ARCHIVO METÁLICO',
     subtitle: 'Mundo 1 • La Biblioteca de Oro',
-    nextLevelId: null, // Triggers World 1 Demo Completion Screen!
+    nextLevelId: '1-3', // Desciende a 1-3: La Cámara del Jaguar (Jefe del Mundo 1)
     cols,
     rows,
     width: cols * T,
@@ -182,21 +182,27 @@ export function buildLevel1_2Data() {
       { x: 160 * T, y: 5.5 * T, key: 'tile_brazier' },
     ],
 
+    // Atriles Informativos (Historia y Mitología Clásica — interactuar con [E])
+    lecterns: [
+      { id: 'atril_04', x: 6 * T, y: 21.44 * T },
+      { id: 'atril_05', x: 56 * T, y: 20.44 * T },
+    ],
+
     tutorialSigns: [
       {
         x: 8.5 * T,
         y: 19.2 * T,
-        text: 'EL ARCHIVO METÁLICO: Encadena saltos y Wall Jumps alternos\nentre las columnas de Oricalco sobre el abismo.',
+        text: 'EL ARCHIVO METÁLICO: Encadena saltos y Wall Jumps alternos\nentre las columnas de Oricalco sobre el abismo. [E] Leer Atriles',
       },
       {
         x: 59 * T,
         y: 18.2 * T,
-        text: 'COMBATE TÁCTICO: El Parry [K / X] aturde enemigos cuerpo a cuerpo\npor 1.5s y convierte los orbes en esferas solares devastadoras.',
+        text: 'COMBATE TÁCTICO: Usa el Golpe Descendente Aéreo [S/↓ + J/Z]\npara rebotar sobre los Guardianes y esquivar sus barridos.',
       },
       {
         x: 114 * T,
         y: 18.2 * T,
-        text: 'TORRE DE LAS PLANCHAS DE ORO: Asciende alternando Derecha ↔ Izquierda.',
+        text: 'TORRE DE LAS PLANCHAS DE ORO: Asciende hacia la Cámara del Jaguar.',
       },
     ],
 
@@ -285,9 +291,7 @@ export function buildLevel1_2Data() {
       { x: 124 * T, y: 12.9 * T, heal: 1 },
     ],
 
-    relicPickups: [
-      { x: 29.5 * T, y: 13.8 * T, relic: RELICS.DAEDALUS_WINGS },
-    ],
+    relicPickups: [],
 
     enemies: [
       // Zone 1 aerial pressure

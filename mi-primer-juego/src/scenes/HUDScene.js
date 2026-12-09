@@ -1,17 +1,26 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, SCENES, PLAYER_CONFIG, RELICS } from '../config/constants.js';
+import {
+  GAME_WIDTH,
+  GAME_HEIGHT,
+  RENDER_SCALE,
+  SCENES,
+  PLAYER_CONFIG,
+  WEAPONS,
+  APPEARANCES,
+} from '../config/constants.js';
 import soundManager from '../systems/SoundManager.js';
 
 /**
  * HUDScene — Parallel 16-Bit Bronze-Punk Heads-Up Display
  *
  * Features:
- *  - High-Detail Top-Left Spartan Player Portrait Icon (reacts dynamically to damage, low HP & Parry).
+ *  - Dynamic Top-Left Drakon Portrait Icon (matches Soldado Inicial / Estado Base / Fierce state).
  *  - Single-Line Undivided Continuous Spartan Crimson Health Bar with smooth damage trail.
- *  - Super Mario World-style Relic Item Box (Golden Fleece active + Daedalus Wings reserve).
- *  - Level Title, Drachmas, Score, Planchas de Oricalco (0/3), and Pause button `[||]`.
- *  - Ornate Portrait-Driven Dialogue Box with Greek meander trim, speaker ribbon & typewriter reveal.
- *  - "Fin de la Demo — Mundo 1 Completado" interactive summary screen at end of Level 1-2.
+ *  - NO Item Box: Compact Permanent Weapon Selector (`[1]` Lanza / `[2]` Khopesh) + Golden Fleece badge.
+ *  - Dedicated Boss Health Bar (`El Jaguar Guardián de los Tayos`).
+ *  - Interactive Cultural/Mythological Lectern Modal (`[E]`).
+ *  - Ornate Portrait-Driven Dialogue Box with Greek meander trim (Drakon, Hyperion, Jaguar).
+ *  - World 1 Completion Victory Modal (Levels 1-1, 1-2 & 1-3 Boss Defeated + Golden Fleece).
  */
 export class HUDScene extends Phaser.Scene {
   constructor() {
@@ -21,36 +30,69 @@ export class HUDScene extends Phaser.Scene {
     this.displayedRatio = 1;
     this.trailRatio = 1;
     this.isFiercePortrait = false;
+    this.playerAppearance = APPEARANCES.BASE;
+    this.activeWeapon = WEAPONS.SPEAR;
+    this.hasGoldenFleece = false;
+    this.hasKhopesh = false;
+    this.lecternVisible = false;
     this.fierceResetTimer = null;
     this.bannerTimer = null;
     this.bannerTypeTimer = null;
   }
 
   create() {
+    this.cameras.main.setZoom(RENDER_SCALE).centerOn(GAME_WIDTH / 2, GAME_HEIGHT / 2);
     this.displayedHP = PLAYER_CONFIG.MAX_HP;
     this.maxHP = PLAYER_CONFIG.MAX_HP;
     this.displayedRatio = 1;
     this.trailRatio = 1;
     this.isFiercePortrait = false;
+    this.playerAppearance = APPEARANCES.BASE;
+    this.activeWeapon = WEAPONS.SPEAR;
+    this.hasGoldenFleece = Boolean(this.registry.get('hasGoldenFleece'));
+    this.hasKhopesh = Boolean(this.registry.get('hasKhopesh'));
+    this.lecternVisible = false;
 
     this.createTopBar();
+    this.createBossHealthBar();
     this.createBannerBox();
+    this.createLecternModal();
     this.createVictoryModal();
 
     const onInit = (payload) => this.applyFullState(payload);
     const onUpdate = (payload) => this.applyPartialState(payload);
     const onBanner = (payload) => this.showNarrativeBanner(payload);
+    const onBossUpdate = (payload) => this.updateBossBar(payload);
+    const onLectern = (payload) => this.showLecternModal(payload);
     const onVictory = (payload) => this.showDemoVictory(payload);
 
     this.game.events.on('hud-init', onInit);
     this.game.events.on('hud-update', onUpdate);
     this.game.events.on('hud-banner', onBanner);
+    this.game.events.on('hud-boss-update', onBossUpdate);
+    this.game.events.on('hud-lectern', onLectern);
     this.game.events.on('hud-victory', onVictory);
+
+    // Keyboard close shortcut for Lectern Modal (`E` / `ESC` / `SPACE` / `ENTER`)
+    this.input.keyboard.on('keydown', (ev) => {
+      if (!this.lecternVisible) return;
+      if (
+        ev.code === 'KeyE' ||
+        ev.code === 'Escape' ||
+        ev.code === 'Space' ||
+        ev.code === 'Enter'
+      ) {
+        ev.preventDefault();
+        this.closeLecternModal();
+      }
+    });
 
     this.events.once('shutdown', () => {
       this.game.events.off('hud-init', onInit);
       this.game.events.off('hud-update', onUpdate);
       this.game.events.off('hud-banner', onBanner);
+      this.game.events.off('hud-boss-update', onBossUpdate);
+      this.game.events.off('hud-lectern', onLectern);
       this.game.events.off('hud-victory', onVictory);
       if (this.fierceResetTimer) this.fierceResetTimer.remove(false);
       if (this.bannerTimer) this.bannerTimer.remove(false);
@@ -88,42 +130,59 @@ export class HUDScene extends Phaser.Scene {
       })
       .setDepth(3);
 
-    // 2. Center: Super Mario World Relic Item Box
-    const boxX = GAME_WIDTH / 2;
-    const boxY = 23;
-    const itemFrame = this.add.graphics().setDepth(2);
-    itemFrame.fillStyle(0x101624, 0.94);
-    itemFrame.fillRoundedRect(boxX - 28, 5, 56, 36, 4);
-    itemFrame.lineStyle(2, 0xe5a93c, 0.95);
-    itemFrame.strokeRoundedRect(boxX - 28, 5, 56, 36, 4);
-    itemFrame.lineStyle(1, 0xffe082, 0.35);
-    itemFrame.strokeRoundedRect(boxX - 25, 8, 50, 30, 3);
-
-    this.activeRelicSprite = this.add.image(boxX, boxY - 3, 'icon_fleece').setDepth(4);
-    this.reserveRelicSprite = this.add
-      .image(boxX + 18, boxY - 7, 'icon_wings')
-      .setScale(0.58)
-      .setAlpha(0.9)
-      .setDepth(4)
-      .setVisible(false);
-
-    this.relicHintText = this.add
-      .text(boxX, 35, 'K / X', {
-        fontFamily: 'monospace',
-        fontSize: '8.5px',
-        fontStyle: 'bold',
+    // 2. Compact Permanent Weapon Switch Strip (`[1]` Lanza / `[2]` Khopesh) + Golden Fleece Emblem
+    //    (Item Box completely removed: every obtained relic stays permanently active!)
+    this.weaponStripGfx = this.add.graphics().setDepth(2);
+    this.weapon1Icon = this.add.image(234, 18, 'icon_spear').setScale(0.88).setDepth(4);
+    this.weapon1Label = this.add
+      .text(234, 33, '1', {
+        fontFamily: '"Press Start 2P", monospace',
+        fontSize: '5.5px',
         color: '#FFE082',
       })
       .setOrigin(0.5)
       .setDepth(5);
 
+    this.weapon2Icon = this.add
+      .image(266, 18, 'icon_khopesh')
+      .setScale(0.88)
+      .setAlpha(0.24)
+      .setDepth(4);
+    this.weapon2Label = this.add
+      .text(266, 33, '2', {
+        fontFamily: '"Press Start 2P", monospace',
+        fontSize: '5.5px',
+        color: '#64748B',
+      })
+      .setOrigin(0.5)
+      .setDepth(5);
+
+    // Permanent Golden Fleece status emblem (illuminates permanently after defeating the Jaguar Boss!)
+    this.fleeceBadgeIcon = this.add
+      .image(304, 18, 'icon_fleece')
+      .setScale(0.84)
+      .setAlpha(0.18)
+      .setDepth(4);
+    this.fleeceBadgeLabel = this.add
+      .text(304, 33, '---', {
+        fontFamily: 'monospace',
+        fontSize: '7.5px',
+        fontStyle: 'bold',
+        color: '#475569',
+      })
+      .setOrigin(0.5)
+      .setDepth(5);
+    this.renderWeaponAndRelicStrip();
+
     // 3. Right: Level Title + Pixel-Art Planchas de Oricalco Slots + Pause `[||]` Button
     this.levelTitleText = this.add
-      .text(GAME_WIDTH - 42, 8, '1-1: LA GARGANTA DE COANGOS', {
+      .text(GAME_WIDTH - 42, 7, '1-1: LA GARGANTA DE COANGOS', {
         fontFamily: '"Press Start 2P", monospace',
         fontSize: '6px',
         color: '#E5A93C',
+        padding: { top: 4, bottom: 2 },
       })
+      .setResolution(2)
       .setOrigin(1, 0)
       .setDepth(3);
 
@@ -133,7 +192,9 @@ export class HUDScene extends Phaser.Scene {
         fontFamily: '"Press Start 2P", monospace',
         fontSize: '6px',
         color: '#00F5D4',
+        padding: { top: 3, bottom: 2 },
       })
+      .setResolution(2)
       .setOrigin(1, 0)
       .setDepth(3);
     this.renderPlanchaSlots(0, 3);
@@ -215,6 +276,30 @@ export class HUDScene extends Phaser.Scene {
     this.playerFrameOverlayGfx.fillRect(fx + fw - 3, fy + fh - 3, 3, 3);
   }
 
+  resolveCalmPortraitKey() {
+    if (this.playerAppearance === APPEARANCES.SOLDIER) {
+      return 'hud_icon_drakon';
+    }
+    if (this.playerAppearance === APPEARANCES.FLEECE && this.textures.exists('hud_portrait_drakon_fleece')) {
+      return 'hud_portrait_drakon_fleece';
+    }
+    return this.textures.exists('hud_portrait_drakon_base')
+      ? 'hud_portrait_drakon_base'
+      : 'hud_icon_drakon';
+  }
+
+  resolveFiercePortraitKey() {
+    if (this.playerAppearance === APPEARANCES.SOLDIER) {
+      return 'hud_icon_drakon_fierce';
+    }
+    if (this.playerAppearance === APPEARANCES.FLEECE && this.textures.exists('hud_portrait_drakon_fleece_fierce')) {
+      return 'hud_portrait_drakon_fleece_fierce';
+    }
+    return this.textures.exists('hud_portrait_drakon_base_fierce')
+      ? 'hud_portrait_drakon_base_fierce'
+      : 'hud_icon_drakon_fierce';
+  }
+
   updatePlayerPortraitState(temporaryFierce = false) {
     if (this.fierceResetTimer) {
       this.fierceResetTimer.remove(false);
@@ -225,7 +310,9 @@ export class HUDScene extends Phaser.Scene {
     const shouldBeFierce = lowHP || temporaryFierce;
     this.isFiercePortrait = shouldBeFierce;
 
-    const texKey = shouldBeFierce ? 'hud_icon_drakon_fierce' : 'hud_icon_drakon';
+    const texKey = shouldBeFierce
+      ? this.resolveFiercePortraitKey()
+      : this.resolveCalmPortraitKey();
     if (this.playerIcon && this.textures.exists(texKey)) {
       this.playerIcon.setTexture(texKey);
       this.playerIcon.setDisplaySize(38, 38);
@@ -238,7 +325,9 @@ export class HUDScene extends Phaser.Scene {
         () => {
           const stillLow = this.displayedHP > 0 && this.displayedHP <= 2;
           this.isFiercePortrait = stillLow;
-          const nextKey = stillLow ? 'hud_icon_drakon_fierce' : 'hud_icon_drakon';
+          const nextKey = stillLow
+            ? this.resolveFiercePortraitKey()
+            : this.resolveCalmPortraitKey();
           if (this.playerIcon && this.textures.exists(nextKey)) {
             this.playerIcon.setTexture(nextKey);
             this.playerIcon.setDisplaySize(38, 38);
@@ -247,6 +336,44 @@ export class HUDScene extends Phaser.Scene {
         }
       );
     }
+  }
+
+  renderWeaponAndRelicStrip() {
+    if (!this.weaponStripGfx) return;
+    this.weaponStripGfx.clear();
+
+    const w1Active = this.activeWeapon === WEAPONS.SPEAR;
+    const w2Active = this.activeWeapon === WEAPONS.KHOPESH && this.hasKhopesh;
+
+    // Weapon [1] Slot
+    this.weaponStripGfx.fillStyle(w1Active ? 0x261b0b : 0x101624, 0.92);
+    this.weaponStripGfx.fillRoundedRect(220, 7, 28, 32, 3);
+    this.weaponStripGfx.lineStyle(w1Active ? 2 : 1, w1Active ? 0xffe082 : 0x475569, 0.95);
+    this.weaponStripGfx.strokeRoundedRect(220, 7, 28, 32, 3);
+    this.weapon1Icon.setAlpha(w1Active ? 1 : 0.65);
+    this.weapon1Label.setColor(w1Active ? '#FFE082' : '#94A3B8');
+
+    // Weapon [2] Slot (Khopesh — unlocked by Daedalus in World 2)
+    this.weaponStripGfx.fillStyle(w2Active ? 0x261b0b : 0x0d121d, 0.9);
+    this.weaponStripGfx.fillRoundedRect(252, 7, 28, 32, 3);
+    this.weaponStripGfx.lineStyle(w2Active ? 2 : 1, w2Active ? 0x00f5d4 : 0x334155, 0.85);
+    this.weaponStripGfx.strokeRoundedRect(252, 7, 28, 32, 3);
+    this.weapon2Icon.setAlpha(this.hasKhopesh ? (w2Active ? 1 : 0.65) : 0.2);
+    this.weapon2Label.setColor(this.hasKhopesh ? (w2Active ? '#00F5D4' : '#CBD5E1') : '#475569');
+
+    // Permanent Golden Fleece Parry Badge (lights up once Jaguar gifts the Golden Fleece!)
+    this.weaponStripGfx.fillStyle(this.hasGoldenFleece ? 0x2b1d08 : 0x0d121d, 0.9);
+    this.weaponStripGfx.fillRoundedRect(286, 7, 36, 32, 3);
+    this.weaponStripGfx.lineStyle(
+      this.hasGoldenFleece ? 1.5 : 1,
+      this.hasGoldenFleece ? 0xffe082 : 0x293445,
+      0.95
+    );
+    this.weaponStripGfx.strokeRoundedRect(286, 7, 36, 32, 3);
+    this.fleeceBadgeIcon.setAlpha(this.hasGoldenFleece ? 1 : 0.16);
+    this.fleeceBadgeLabel
+      .setText(this.hasGoldenFleece ? 'K / X' : '---')
+      .setColor(this.hasGoldenFleece ? '#FFE082' : '#475569');
   }
 
   /**
@@ -377,6 +504,10 @@ export class HUDScene extends Phaser.Scene {
     this.displayedHP = data.hp ?? this.maxHP;
     const targetRatio = this.maxHP > 0 ? this.displayedHP / this.maxHP : 0;
 
+    if (data.appearance) {
+      this.playerAppearance = data.appearance;
+    }
+
     if (data.wasDamaged && this.displayedHP < prevHP) {
       this.animateHealthTo(targetRatio, true);
       this.updatePlayerPortraitState(true);
@@ -391,6 +522,7 @@ export class HUDScene extends Phaser.Scene {
     if (data.levelName) {
       this.levelTitleText.setText(data.levelName);
     }
+    this.updateBossBar({ visible: false });
     this.victoryContainer.setVisible(false);
   }
 
@@ -398,6 +530,7 @@ export class HUDScene extends Phaser.Scene {
     const prevHP = this.displayedHP;
     if (typeof data.maxHP === 'number') this.maxHP = data.maxHP;
     if (typeof data.hp === 'number') this.displayedHP = data.hp;
+    if (data.appearance) this.playerAppearance = data.appearance;
     const targetRatio = this.maxHP > 0 ? this.displayedHP / this.maxHP : 0;
 
     const damagedNow = Boolean(data.wasDamaged && this.displayedHP < prevHP);
@@ -407,7 +540,7 @@ export class HUDScene extends Phaser.Scene {
 
     if (damagedNow || data.empowered) {
       this.updatePlayerPortraitState(true);
-    } else if (typeof data.hp === 'number') {
+    } else if (typeof data.hp === 'number' || data.appearance) {
       this.updatePlayerPortraitState(false);
     }
 
@@ -422,30 +555,32 @@ export class HUDScene extends Phaser.Scene {
     }
 
     if (typeof data.levelPlanchas === 'number') {
-      const maxP = data.maxLevelPlanchas || 3;
-      const got = Math.min(maxP, data.levelPlanchas);
-      this.planchasText.setText(`PLANCHAS ${got}/${maxP}`);
-      this.renderPlanchaSlots(got, maxP);
-    }
-
-    if (data.activeRelic) {
-      this.activeRelicSprite.setTexture(
-        data.activeRelic === RELICS.DAEDALUS_WINGS ? 'icon_wings' : 'icon_fleece'
-      );
-      this.relicHintText.setText(
-        data.activeRelic === RELICS.DAEDALUS_WINGS ? 'PLANEO' : 'K / X'
-      );
-    }
-
-    if ('reserveRelic' in data) {
-      if (data.reserveRelic) {
-        this.reserveRelicSprite.setVisible(true);
-        this.reserveRelicSprite.setTexture(
-          data.reserveRelic === RELICS.DAEDALUS_WINGS ? 'icon_wings' : 'icon_fleece'
-        );
+      const maxP = data.maxLevelPlanchas || 0;
+      if (maxP > 0) {
+        const got = Math.min(maxP, data.levelPlanchas);
+        this.planchasText.setVisible(true).setText(`PLANCHAS ${got}/${maxP}`);
+        this.renderPlanchaSlots(got, maxP);
       } else {
-        this.reserveRelicSprite.setVisible(false);
+        this.planchasText.setVisible(false);
+        this.planchasGfx.clear();
       }
+    }
+
+    let stripDirty = false;
+    if (data.activeWeapon) {
+      this.activeWeapon = data.activeWeapon;
+      stripDirty = true;
+    }
+    if (data.unlockedWeapons) {
+      this.hasKhopesh = Boolean(data.unlockedWeapons[WEAPONS.KHOPESH]);
+      stripDirty = true;
+    }
+    if (typeof data.hasGoldenFleece === 'boolean') {
+      this.hasGoldenFleece = data.hasGoldenFleece;
+      stripDirty = true;
+    }
+    if (stripDirty) {
+      this.renderWeaponAndRelicStrip();
     }
   }
 
@@ -536,34 +671,44 @@ export class HUDScene extends Phaser.Scene {
     const { bx, by, bw, bh } = this.bannerGeom;
     const isHyperion = portraitKey === 'hud_portrait_hyperion';
     const isFierce = portraitKey === 'hud_portrait_drakon_fierce';
+    const isJaguar = portraitKey === 'hud_portrait_jaguar';
 
-    // Character signature palette derived from the 3 pixel-art portraits
+    // Character signature palette
     const theme = isHyperion
       ? {
-          ribbonFill: 0x2b1e4a, // Hyperion's royal indigo/violet hood & collar
+          ribbonFill: 0x2b1e4a,
           ribbonTrim: 0x9f7aea,
           outerGold: 0xe5a93c,
           innerRim: 0x6b46c1,
           speakerHex: '#F3E8FF',
           emblemCol: 0xffd447,
         }
-      : isFierce
+      : isJaguar
         ? {
-            ribbonFill: 0x451a14, // Blazing Orichalcum scars & battle fury
-            ribbonTrim: 0xffd447,
-            outerGold: 0xffc93c,
-            innerRim: 0xd97706,
-            speakerHex: '#FFF3B0',
-            emblemCol: 0xfffbeb,
-          }
-        : {
-            ribbonFill: 0x133b43, // Drakon's Spartan petrol-teal cloak & golden brooch
-            ribbonTrim: 0xe5a93c,
+            ribbonFill: 0x123326, // Sacred Shuar Amazon emerald + Orichalcum gold
+            ribbonTrim: 0x00f5d4,
             outerGold: 0xe5a93c,
-            innerRim: 0x1f727d,
-            speakerHex: '#FFE082',
-            emblemCol: 0xffe082,
-          };
+            innerRim: 0x2d6a4f,
+            speakerHex: '#A8FFF0',
+            emblemCol: 0x00f5d4,
+          }
+        : isFierce
+          ? {
+              ribbonFill: 0x451a14,
+              ribbonTrim: 0xffd447,
+              outerGold: 0xffc93c,
+              innerRim: 0xd97706,
+              speakerHex: '#FFF3B0',
+              emblemCol: 0xfffbeb,
+            }
+          : {
+              ribbonFill: 0x133b43,
+              ribbonTrim: 0xe5a93c,
+              outerGold: 0xe5a93c,
+              innerRim: 0x1f727d,
+              speakerHex: '#FFE082',
+              emblemCol: 0xffe082,
+            };
 
     this.bannerBgGfx.clear();
     this.bannerPortraitFrameGfx.clear();
@@ -721,7 +866,174 @@ export class HUDScene extends Phaser.Scene {
   }
 
   // =========================================================================
-  // WORLD 1 DEMO COMPLETION MODAL (End of Level 1-2)
+  // BOSS HEALTH BAR (EL JAGUAR GUARDIÁN DE LOS TAYOS)
+  // =========================================================================
+  createBossHealthBar() {
+    this.bossBarContainer = this.add.container(0, 0).setDepth(14).setVisible(false);
+    this.bossBarGfx = this.add.graphics();
+    this.bossNameText = this.add
+      .text(GAME_WIDTH / 2, 55, 'EL JAGUAR GUARDIÁN DE LOS TAYOS', {
+        fontFamily: '"Cinzel", Georgia, serif',
+        fontSize: '10.5px',
+        fontStyle: '700',
+        color: '#FFE082',
+        stroke: '#06080D',
+        strokeThickness: 3,
+        letterSpacing: 1,
+      })
+      .setOrigin(0.5);
+    this.bossBarContainer.add([this.bossBarGfx, this.bossNameText]);
+  }
+
+  updateBossBar({ visible, name, hp = 0, maxHP = 12, phase = 1 } = {}) {
+    if (!this.bossBarContainer) return;
+    if (!visible) {
+      this.bossBarContainer.setVisible(false);
+      return;
+    }
+
+    this.bossBarContainer.setVisible(true);
+    if (name) this.bossNameText.setText(name);
+    this.bossNameText.setColor(phase === 2 ? '#A8FFF0' : '#FFE082');
+
+    const w = 310;
+    const h = 11;
+    const x = Math.round((GAME_WIDTH - w) / 2);
+    const y = 64;
+    const ratio = maxHP > 0 ? Phaser.Math.Clamp(hp / maxHP, 0, 1) : 0;
+    const fillW = Math.round((w - 4) * ratio);
+
+    this.bossBarGfx.clear();
+    this.bossBarGfx.fillStyle(0x06080d, 0.92);
+    this.bossBarGfx.fillRect(x - 2, y - 2, w + 4, h + 4);
+    this.bossBarGfx.lineStyle(1.5, phase === 2 ? 0x00f5d4 : 0xe5a93c, 1);
+    this.bossBarGfx.strokeRect(x, y, w, h);
+    this.bossBarGfx.fillStyle(0x131b26, 1);
+    this.bossBarGfx.fillRect(x + 2, y + 2, w - 4, h - 4);
+
+    if (fillW > 0) {
+      this.bossBarGfx.fillStyle(phase === 2 ? 0xd97706 : 0xb91c1c, 1);
+      this.bossBarGfx.fillRect(x + 2, y + 2, fillW, h - 4);
+      this.bossBarGfx.fillStyle(phase === 2 ? 0xffe082 : 0xf87171, 0.95);
+      this.bossBarGfx.fillRect(x + 2, y + 2, fillW, 2);
+    }
+  }
+
+  // =========================================================================
+  // CULTURAL / MYTHOLOGICAL LECTERN INFORMATION MODAL (`[E]`)
+  // =========================================================================
+  createLecternModal() {
+    this.lecternContainer = this.add.container(0, 0).setDepth(35).setVisible(false);
+
+    const shade = this.add
+      .rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x04070e, 0.84)
+      .setInteractive();
+
+    const pw = 492;
+    const ph = 248;
+    const px0 = Math.round((GAME_WIDTH - pw) / 2);
+    const py0 = Math.round((GAME_HEIGHT - ph) / 2);
+
+    const panel = this.add.graphics();
+    panel.fillStyle(0x0d1420, 0.98);
+    panel.fillRoundedRect(px0, py0, pw, ph, 6);
+    panel.lineStyle(2, 0xe5a93c, 1);
+    panel.strokeRoundedRect(px0, py0, pw, ph, 6);
+    panel.lineStyle(1, 0x00f5d4, 0.42);
+    panel.strokeRoundedRect(px0 + 5, py0 + 5, pw - 10, ph - 10, 4);
+
+    // Header band
+    panel.fillStyle(0x132b32, 0.95);
+    panel.fillRect(px0 + 8, py0 + 8, pw - 16, 48);
+    panel.lineStyle(1, 0xe5a93c, 0.7);
+    panel.strokeRect(px0 + 8, py0 + 8, pw - 16, 48);
+
+    const lecternArt = this.add.image(px0 + 34, py0 + 32, 'prop_lectern', 1).setScale(1.1);
+
+    this.lecternCategory = this.add.text(px0 + 62, py0 + 14, '', {
+      fontFamily: '"Press Start 2P", monospace',
+      fontSize: '6px',
+      color: '#00F5D4',
+    });
+
+    this.lecternTitle = this.add.text(px0 + 62, py0 + 27, '', {
+      fontFamily: '"Cinzel", Georgia, serif',
+      fontSize: '15px',
+      fontStyle: '700',
+      color: '#FFE082',
+    });
+
+    this.lecternSubtitle = this.add.text(px0 + 18, py0 + 66, '', {
+      fontFamily: 'Georgia, serif',
+      fontSize: '10.5px',
+      fontStyle: 'italic',
+      color: '#94A3B8',
+    });
+
+    this.lecternBody = this.add.text(px0 + 18, py0 + 86, '', {
+      fontFamily: 'Georgia, serif',
+      fontSize: '12.5px',
+      color: '#F1F5F9',
+      wordWrap: { width: pw - 36 },
+      lineSpacing: 5,
+    });
+
+    const closeBtnBg = this.add.graphics();
+    closeBtnBg.fillStyle(0x1b4332, 0.96);
+    closeBtnBg.fillRoundedRect(GAME_WIDTH / 2 - 115, py0 + ph - 36, 230, 24, 4);
+    closeBtnBg.lineStyle(1.5, 0xffe082, 1);
+    closeBtnBg.strokeRoundedRect(GAME_WIDTH / 2 - 115, py0 + ph - 36, 230, 24, 4);
+
+    const closeBtnTxt = this.add
+      .text(GAME_WIDTH / 2, py0 + ph - 24, 'CERRAR ATRIL [E / ESC]', {
+        fontFamily: '"Press Start 2P", monospace',
+        fontSize: '7px',
+        color: '#FFF8D6',
+      })
+      .setOrigin(0.5);
+
+    const closeZone = this.add
+      .zone(GAME_WIDTH / 2, py0 + ph - 24, 230, 24)
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true });
+
+    closeZone.on('pointerdown', () => this.closeLecternModal());
+
+    this.lecternContainer.add([
+      shade,
+      panel,
+      lecternArt,
+      this.lecternCategory,
+      this.lecternTitle,
+      this.lecternSubtitle,
+      this.lecternBody,
+      closeBtnBg,
+      closeBtnTxt,
+      closeZone,
+    ]);
+  }
+
+  showLecternModal(entry) {
+    if (!entry || !this.lecternContainer) return;
+    this.lecternVisible = true;
+    this.lecternCategory.setText(entry.category || 'ATRIL INFORMATIVO');
+    this.lecternTitle.setText(entry.title || '');
+    this.lecternSubtitle.setText(entry.subtitle || '');
+    this.lecternBody.setText(entry.body || '');
+    this.lecternContainer.setVisible(true);
+    soundManager.playSFX('ui_click');
+  }
+
+  closeLecternModal() {
+    if (!this.lecternVisible) return;
+    this.lecternVisible = false;
+    this.lecternContainer.setVisible(false);
+    soundManager.playSFX('ui_click');
+    this.game.events.emit('lectern-closed');
+  }
+
+  // =========================================================================
+  // WORLD 1 DEMO COMPLETION MODAL (After defeating Jaguar & claiming Golden Fleece)
   // =========================================================================
   createVictoryModal() {
     this.victoryContainer = this.add.container(0, 0).setDepth(40).setVisible(false);
@@ -732,14 +1044,14 @@ export class HUDScene extends Phaser.Scene {
 
     const panel = this.add.graphics();
     panel.fillStyle(0x0c1220, 0.98);
-    panel.fillRoundedRect(80, 38, GAME_WIDTH - 160, GAME_HEIGHT - 76, 6);
+    panel.fillRoundedRect(70, 34, GAME_WIDTH - 140, GAME_HEIGHT - 68, 6);
     panel.lineStyle(2, 0xe5a93c, 1);
-    panel.strokeRoundedRect(80, 38, GAME_WIDTH - 160, GAME_HEIGHT - 76, 6);
+    panel.strokeRoundedRect(70, 34, GAME_WIDTH - 140, GAME_HEIGHT - 68, 6);
 
     const title = this.add
-      .text(GAME_WIDTH / 2, 72, 'FIN DE LA DEMO — MUNDO 1 COMPLETADO', {
+      .text(GAME_WIDTH / 2, 68, 'MUNDO 1 COMPLETADO — CUEVA DE LOS TAYOS', {
         fontFamily: '"Cinzel", Georgia, serif',
-        fontSize: '18px',
+        fontSize: '16.5px',
         fontStyle: '700',
         color: '#FFE082',
       })
@@ -748,18 +1060,18 @@ export class HUDScene extends Phaser.Scene {
     const sub = this.add
       .text(
         GAME_WIDTH / 2,
-        98,
-        'Niveles 1-1 (Garganta de Coangos) y 1-2 (El Archivo Metálico) Superados',
+        96,
+        'Jaguar Guardián superado • Vellocino de Oro obtenido • Rumbo a Giza (Mundo 2)',
         {
           fontFamily: 'Georgia, serif',
-          fontSize: '11.5px',
+          fontSize: '11px',
           color: '#CBD5E1',
         }
       )
       .setOrigin(0.5);
 
     this.victoryStatsText = this.add
-      .text(GAME_WIDTH / 2, 175, '', {
+      .text(GAME_WIDTH / 2, 178, '', {
         fontFamily: '"Press Start 2P", monospace',
         fontSize: '8.5px',
         color: '#00F5D4',
@@ -775,7 +1087,9 @@ export class HUDScene extends Phaser.Scene {
       this.registry.set('score', 0);
       this.registry.set('dracmas', 0);
       this.registry.set('collectedPlanchas', []);
+      this.registry.set('hasGoldenFleece', false);
       this.registry.set('hasIcarusWings', false);
+      this.registry.set('hasKhopesh', false);
       const gameScene = this.scene.get(SCENES.GAME);
       if (gameScene) {
         gameScene.scene.restart({ levelId: '1-1' });

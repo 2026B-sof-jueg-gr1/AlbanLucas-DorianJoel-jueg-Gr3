@@ -88,14 +88,19 @@ export function buildLevel1_1Data() {
   buildGroundSection(grid, 70, 72, 14, 1, 2);
 
   // =========================================================================
-  // ZONA 3: ALTAR DEL VELLOCINO DE ORO Y PRUEBA DE PARRY (Cols 73..102)
+  // ZONA 3: EL PUENTE DEL CENTINELA (Cols 73..102)
+  //         Drakon cruza usando el pilar intermedio y su Lanza / Golpe Descendente
+  //         para derrotar al Centinela y materializar el puente megalítico.
   // =========================================================================
-  // Altar platform (cols 73..82, row 16)
+  // Platform (cols 73..82, row 16)
   buildGroundSection(grid, 73, 82, 16, 1, 2);
 
-  // 6-tile wide chasm (192 px: cols 83..88) with spikes at bottom -> uncrossable until Parry kills Sentinel!
+  // Chasm (cols 83..88) with spikes at bottom + mid-chasm stepping stone (cols 85..86, row 16)
+  // so Drakon can leap cleanly across BEFORE obtaining the Golden Fleece from the Jaguar Boss!
   buildGroundSection(grid, 83, 88, 21, 2, 2);
   fillRect(grid, 83, 20, 88, 20, 7);
+  fillRect(grid, 85, 16, 86, 16, 4);
+  fillRect(grid, 85, 17, 86, 20, 5);
 
   // Elevated Orichalcum Sentinel Pedestal across the chasm (cols 89..92, row 15; cols 93..102, row 16)
   buildGroundSection(grid, 89, 92, 15, 4, 5);
@@ -166,12 +171,19 @@ export function buildLevel1_1Data() {
       { x: 141 * T, y: 15.5 * T, key: 'tile_brazier' },
     ],
 
+    // Atriles Informativos (Escenarios Reales y Cultura — interactuar con [E])
+    lecterns: [
+      { id: 'atril_01', x: 8 * T, y: 18.44 * T },
+      { id: 'atril_02', x: 34 * T, y: 18.44 * T },
+      { id: 'atril_03', x: 110.5 * T, y: 15.44 * T },
+    ],
+
     // Contextual non-intrusive world tutorial plaques
     tutorialSigns: [
       {
-        x: 9.5 * T,
-        y: 16.4 * T,
-        text: '[A / D] MOVER   •   [W / ESPACIO] SALTO   •   [J / Z] LANZA ENCADENADA',
+        x: 10.5 * T,
+        y: 16.2 * T,
+        text: '[A/D] MOVER • [W/ESPACIO] SALTO • [J/Z] LANZA\n[S/↓ + J/Z] GOLPE DESCENDENTE AÉREO • [E] LEER ATRIL',
       },
       {
         x: 43 * T,
@@ -186,7 +198,7 @@ export function buildLevel1_1Data() {
       {
         x: 78 * T,
         y: 12.8 * T,
-        text: 'PRUEBA DEL VELLOCINO: Presiona [K] o [X] justo al recibir el orbe\npara desatar un PARRY SOLAR y abrir el puente megalítico.',
+        text: 'CENTINELA DE ORICALCO: Salta por el pilar central y derríbalo\ncon tu Lanza [J/Z] o Golpe Descendente [S/↓ + J/Z] para abrir la barrera.',
       },
     ],
 
@@ -199,11 +211,8 @@ export function buildLevel1_1Data() {
       { x: 113.5 * T, y: 15.56 * T },
     ],
 
-    // Golden Fleece Altar in Zone 3
-    fleeceAltar: {
-      x: 78 * T,
-      y: 15.12 * T,
-    },
+    // El Vellocino de Oro ahora lo entrega el Jaguar Guardián en 1-3
+    fleeceAltar: null,
 
     // Energy Gates & Extendable Bridges unlocked by defeating linked Sentinel
     gates: [
@@ -219,8 +228,6 @@ export function buildLevel1_1Data() {
         bridgeTiles: [
           { c: 83, r: 16 },
           { c: 84, r: 16 },
-          { c: 85, r: 16 },
-          { c: 86, r: 16 },
           { c: 87, r: 16 },
           { c: 88, r: 16 },
         ],
@@ -278,10 +285,8 @@ export function buildLevel1_1Data() {
       { x: 96 * T, y: 14.9 * T, heal: 2 },
     ],
 
-    relicPickups: [
-      { x: 26.5 * T, y: 11.8 * T, relic: RELICS.DAEDALUS_WINGS },
-      { x: 110.5 * T, y: 12.8 * T, relic: RELICS.DAEDALUS_WINGS },
-    ],
+    // Las Alas de Ícaro ahora son entregadas por Dédalo al inicio del Mundo 2 (Subsuelo de Giza)
+    relicPickups: [],
 
     // Enemies
     enemies: [

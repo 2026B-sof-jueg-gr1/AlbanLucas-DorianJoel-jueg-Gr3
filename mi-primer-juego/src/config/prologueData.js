@@ -1,102 +1,159 @@
 /**
- * Cinematic Prologue Slides Configuration
- * Exact filenames matching `ImagenesPrologo/` in repository root.
+ * Cinematic Prologue & Transition Slides Configuration
+ * Acts III–VI use the exact 2720x1530 (16:9) Greek frescoes in `ImagenesPrologo/3.jpeg` .. `6.jpeg`
+ * and play right after Drakon confronts Arkhon Hyperion in the Playable Alexandria Prologue.
  */
 
 export const MENU_COVER_GIF = encodeURI('./ImagenesPrologo/PortadaJuego.gif');
 
+/** Index in PROLOGUE_SLIDES where the post-Hyperion transition begins (Acto III = index 2) */
+export const HYPERION_TRANSITION_START_INDEX = 2;
+
 export const PROLOGUE_SLIDES = [
   {
     id: 1,
-    roman: 'I',
+    roman: 'ACTO I',
     key: 'prologue_1',
     title: 'EL SERAPEO OCULTO',
-    speaker: 'CAPITÁN DRAKON',
-    portrait: 'prologue_portrait_drakon',
+    epigraph:
+      '«Alejandría, 48 a.C. • Bajo la Gran Biblioteca, la Guardia de Bronce custodia los misterios del Códice de Oricalco.»',
     src: encodeURI('./ImagenesPrologo/1. Serapero Oculto.jpg'),
-    text: 'Alejandría, 48 a.C. Bajo la Gran Biblioteca, en el Serapeo Oculto, el sabio Arkhon Hyperion descifra el Códice de Oricalco, custodiado por su campeón más leal: el capitán espartano Drakon.',
-    kenBurns: { fromScale: 1.02, toScale: 1.1, fromX: -1.2, toX: 1.2, fromY: 0, toY: -1.0 },
+    kenBurns: { fromScale: 1.01, toScale: 1.06, fromX: -0.8, toX: 0.8, fromY: 0, toY: -0.5 },
     particles: 'dust_gold',
     shake: false,
     flashOnEnter: false,
     impactSfx: false,
+    beats: [
+      {
+        speaker: 'CAPITÁN DRAKON — GUARDIA DE BRONCE',
+        portrait: 'hud_portrait_drakon',
+        text: 'Bajo los salones de la Gran Biblioteca de Alejandría, juré proteger al sabio Arkhon Hyperion mientras descifraba las tablas atlantes del Oricalco.',
+      },
+    ],
   },
   {
     id: 2,
-    roman: 'II',
+    roman: 'ACTO II',
     key: 'prologue_2',
     title: 'TRAICIÓN Y MASACRE',
-    speaker: 'ARKHON HYPERION — LA TRAICIÓN',
-    portrait: 'prologue_portrait_hyperion',
+    epigraph:
+      '«La paz se quiebra desde adentro • El fuego devora el Serapeo mientras la Guardia de Bronce cae traicionada.»',
     src: encodeURI('./ImagenesPrologo/2. Traicion y Masacre.jpg'),
-    text: 'La paz se quiebra desde adentro. Drakon desciende a la bóveda y descubre la traición: Hyperion ha sacrificado a la Guardia de Bronce con clavijas de Oricalco para incendiar la Biblioteca.',
-    kenBurns: { fromScale: 1.09, toScale: 1.02, fromX: 1.5, toX: -1.0, fromY: -1.0, toY: 0.8 },
+    kenBurns: { fromScale: 1.06, toScale: 1.01, fromX: 1.0, toX: -0.8, fromY: -0.5, toY: 0.4 },
     particles: 'embers',
     shake: false,
     flashOnEnter: false,
     impactSfx: false,
+    beats: [
+      {
+        speaker: 'ARKHON HYPERION — LA TRAICIÓN',
+        portrait: 'hud_portrait_hyperion',
+        text: 'Embriagado por el poder del Logos, Hyperion sacrificó a sus propios escoltas con clavijas de Oricalco y prendió fuego a la memoria del mundo antiguo.',
+      },
+    ],
   },
   {
     id: 3,
-    roman: 'III',
+    roman: 'ACTO III',
     key: 'prologue_3',
     title: 'CONFRONTACIÓN EN LAS LLAMAS',
-    speaker: 'CAPITÁN DRAKON',
-    portrait: 'prologue_portrait_drakon',
-    midSwitchAtChar: 62,
-    midSpeaker: 'ARKHON HYPERION',
-    midPortrait: 'prologue_portrait_hyperion',
-    src: encodeURI('./ImagenesPrologo/3. Confrontacion.jpg'),
-    text: "Drakon: '¡Maldito seas, Hyperion! ¡Profanaste a mis hombres!' — Hyperion: 'La humanidad solo conoce la guerra. A través del dolor de este fuego, el mundo conocerá por fin la paz'.",
-    kenBurns: { fromScale: 1.02, toScale: 1.11, fromX: -1.6, toX: 1.4, fromY: 0.5, toY: -0.8 },
+    epigraph:
+      '«Alejandría, 48 a.C. • Tras el aviso del soldado superviviente, el capitán Drakon encara al Arkhon Hyperion frente al Monolito del Logos en la biblioteca en llamas.»',
+    src: encodeURI('./ImagenesPrologo/3.jpeg'),
+    kenBurns: { fromScale: 1.01, toScale: 1.055, fromX: -0.9, toX: 0.9, fromY: 0.4, toY: -0.4 },
     particles: 'embers',
-    shake: { duration: 280, intensity: 0.005 },
-    flashOnEnter: false,
+    shake: { duration: 300, intensity: 0.005 },
+    flashOnEnter: { r: 255, g: 160, b: 64, duration: 380 },
     impactSfx: false,
+    beats: [
+      {
+        speaker: 'CAPITÁN DRAKON — SOLDADO ESPARTANO',
+        portrait: 'hud_portrait_drakon',
+        text: '«¡Profanaste el honor de la Guardia de Bronce y bañaste Alejandría en sangre, Hyperion! ¡Mientras empuñe esta lanza, jamás despertarás ese monolito!»',
+      },
+      {
+        speaker: 'ARKHON HYPERION — EL TRAIDOR',
+        portrait: 'hud_portrait_hyperion',
+        text: '«Tu lanza no puede detener el amanecer del Logos, capitán... Todo el mundo conocerá el dolor, incluyendo tu amada familia.»',
+      },
+    ],
   },
   {
     id: 4,
-    roman: 'IV',
+    roman: 'ACTO IV',
     key: 'prologue_4',
     title: 'LA ACTIVACIÓN DEL MONOLITO',
-    speaker: 'ARKHON HYPERION',
-    portrait: 'prologue_portrait_hyperion',
-    src: encodeURI('./ImagenesPrologo/4. La Activación del Monolito.jpg'),
-    text: 'Drakon carga con la furia de Esparta, pero Hyperion despierta el monolito atlante. El Logos desata torrentes de oro líquido y relámpagos que sacuden los cimientos del templo.',
-    kenBurns: { fromScale: 1.03, toScale: 1.12, fromX: 0, toX: 0, fromY: 1.2, toY: -1.2 },
+    epigraph:
+      '«El despertar del Códice • Hyperion desata la resonancia del Logos, liberando torrentes de energía de Oricalco y relámpagos que fracturan el santuario.»',
+    src: encodeURI('./ImagenesPrologo/4.jpeg'),
+    kenBurns: { fromScale: 1.015, toScale: 1.065, fromX: 0.6, toX: -0.6, fromY: 0.5, toY: -0.6 },
     particles: 'orichalcum_sparks',
-    shake: { duration: 420, intensity: 0.008 },
-    flashOnEnter: false,
+    shake: { duration: 520, intensity: 0.009 },
+    flashOnEnter: { r: 255, g: 224, b: 120, duration: 520 },
     impactSfx: true,
+    beats: [
+      {
+        speaker: 'ARKHON HYPERION — RESONANCIA DEL LOGOS',
+        portrait: 'hud_portrait_hyperion',
+        text: '«¡Despierta, Códice de Oricalco! ¡Que tu relámpago quiebre las columnas de este mundo y barra a todo aquel que se interponga!»',
+      },
+      {
+        speaker: 'CAPITÁN DRAKON',
+        portrait: 'hud_portrait_drakon_fierce',
+        text: '«¡Agh...! ¡La onda expansiva está despedazando el santuario! ¡Resiste... por mis hermanos caídos... por mi familia, no cederé!»',
+      },
+    ],
   },
   {
     id: 5,
-    roman: 'V',
+    roman: 'ACTO V',
     key: 'prologue_5',
     title: 'LA EXPLOSIÓN Y EL DESTIERRO',
-    speaker: 'DRAKON — CICATRICES DE ORICALCO',
-    portrait: 'prologue_portrait_drakon_fierce',
-    src: encodeURI('./ImagenesPrologo/5. La Explosión y el Destierro.jpg'),
-    text: 'El Oricalco envuelve al guerrero, marcando su carne con cicatrices de oro ardiente y desgarrando el espacio. Drakon es arrojado a un abismo dimensional sin retorno.',
-    kenBurns: { fromScale: 1.12, toScale: 1.03, fromX: -1.0, toX: 1.0, fromY: -0.8, toY: 0.8 },
+    epigraph:
+      '«El torbellino del tiempo • El casco y la capa de Drakon se deshacen en el vórtice mientras el Oricalco graba cicatrices ardientes en su piel y lo arroja al abismo dimensional.»',
+    src: encodeURI('./ImagenesPrologo/5.jpeg'),
+    kenBurns: { fromScale: 1.065, toScale: 1.015, fromX: -0.8, toX: 0.8, fromY: -0.4, toY: 0.5 },
     particles: 'orichalcum_sparks',
-    shake: { duration: 560, intensity: 0.012 },
-    flashOnEnter: { r: 255, g: 210, b: 95, duration: 650 },
+    shake: { duration: 680, intensity: 0.013 },
+    flashOnEnter: { r: 255, g: 215, b: 96, duration: 720 },
     impactSfx: true,
+    beats: [
+      {
+        speaker: 'EL VÓRTICE TEMPORAL — MARCA DE ORICALCO',
+        portrait: 'hud_portrait_drakon_base_fierce',
+        text: 'El estallido cósmico hace volar en pedazos su casco corintio y disuelve su capa escarlata, tatuando a fuego runas doradas de Oricalco en sus brazos y torso.',
+      },
+      {
+        speaker: 'DRAKON — ARRASTRADO AL ABISMO',
+        portrait: 'hud_portrait_drakon_base_fierce',
+        text: '«¡Hyperion...! ¡Aunque me destierres más allá del tiempo, cruzaré cualquier abismo para volver a casa y salvar a mi familia!»',
+      },
+    ],
   },
   {
     id: 6,
-    roman: 'VI',
+    roman: 'ACTO VI',
     key: 'prologue_6',
-    title: 'EL DESPERTAR — CUEVA DE LOS TAYOS',
-    speaker: 'DRAKON — EL DESTERRADO DE BRONCE',
-    portrait: 'prologue_portrait_drakon_fierce',
-    src: encodeURI('./ImagenesPrologo/6. El Despertar (La Cueva de los Tayos).jpg'),
-    text: 'Siglos después, en las entrañas de la Cueva de los Tayos, Ecuador, el portal agoniza. Roto y marcado por los antiguos, el Desterrado de Bronce despierta.',
-    kenBurns: { fromScale: 1.08, toScale: 1.01, fromX: 0, toX: 0, fromY: -1.2, toY: 0.5 },
+    title: 'EL DESPERTAR EN LA CUEVA DE LOS TAYOS',
+    epigraph:
+      '«El Desterrado de Bronce • Siglos después, en las entrañas de la Amazonía ecuatoriana, Drakon despierta sin casco ni capa, marcado por las cicatrices doradas.»',
+    src: encodeURI('./ImagenesPrologo/6.jpeg'),
+    kenBurns: { fromScale: 1.055, toScale: 1.01, fromX: 0, toX: 0, fromY: -0.6, toY: 0.3 },
     particles: 'biolum_spores',
     shake: false,
-    flashOnEnter: { r: 229, g: 169, b: 60, duration: 750 },
+    flashOnEnter: { r: 235, g: 186, b: 78, duration: 820 },
     impactSfx: false,
+    beats: [
+      {
+        speaker: 'CUEVA DE LOS TAYOS — AMAZONÍA ECUATORIANA',
+        portrait: 'hud_portrait_drakon_base',
+        text: 'Bajo el haz solar de una chimenea subterránea a medio mundo y siglos de distancia, el silencio de la selva profunda recibe al guerrero caído.',
+      },
+      {
+        speaker: 'DRAKON — EL DESTERRADO DE BRONCE',
+        portrait: 'hud_portrait_drakon_base',
+        text: '«Mi casco... mi capa... han desaparecido, y estas cicatrices de oro arden con la misma energía del monolito. Si aquí yace otro vestigio atlante... encontraré la forma de regresar.»',
+      },
+    ],
   },
 ];

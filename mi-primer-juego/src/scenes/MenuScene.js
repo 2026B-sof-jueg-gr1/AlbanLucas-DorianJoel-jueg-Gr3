@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, SCENES } from '../config/constants.js';
+import { GAME_WIDTH, GAME_HEIGHT, RENDER_SCALE, SCENES } from '../config/constants.js';
 import soundManager from '../systems/SoundManager.js';
 
 /**
@@ -32,6 +32,7 @@ export class MenuScene extends Phaser.Scene {
   create() {
     soundManager.bindScene(this);
     this.cameras.main.setBackgroundColor('#07090E');
+    this.cameras.main.setZoom(RENDER_SCALE).centerOn(GAME_WIDTH / 2, GAME_HEIGHT / 2);
 
     // Keep legacy HTML GIF overlay OFF so there is ZERO ping-pong ("va y vuelve") loop!
     const menuGifLayer = document.getElementById('menu-bg-layer');
@@ -45,7 +46,25 @@ export class MenuScene extends Phaser.Scene {
     this.registry.set('score', 0);
     this.registry.set('dracmas', 0);
     this.registry.set('collectedPlanchas', []);
+    this.registry.set('hasGoldenFleece', false);
     this.registry.set('hasIcarusWings', false);
+    this.registry.set('hasKhopesh', false);
+
+    // Optional direct stage jump via URL query (?level=1-3&fleece=1) for QA verification
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('fleece') === '1') {
+      this.registry.set('hasGoldenFleece', true);
+    }
+    const directSlides = params.get('slides');
+    if (directSlides === 'transition') {
+      this.scene.start(SCENES.PROLOGUE, { startIndex: 2 });
+      return;
+    }
+    const directLevel = params.get('level');
+    if (directLevel && ['prologue', '1-1', '1-2', '1-3'].includes(directLevel)) {
+      this.scene.start(SCENES.GAME, { levelId: directLevel });
+      return;
+    }
 
     // Build decomposed static volcano + dynamic flooded ships + GoW3 blood splatter textures
     this.prepareMenuTextures();
@@ -687,7 +706,7 @@ export class MenuScene extends Phaser.Scene {
           soundManager.playSFX('checkpoint');
           this.cameras.main.fadeOut(360, 6, 7, 12);
           this.cameras.main.once('camerafadeoutcomplete', () => {
-            this.scene.start(SCENES.PROLOGUE);
+            this.scene.start(SCENES.GAME, { levelId: 'prologue' });
           });
         },
       },
@@ -826,30 +845,30 @@ export class MenuScene extends Phaser.Scene {
       'CONTROLES DE DRAKON',
       '• [A / D] o [← / →]: Correr',
       '• [W / ESPACIO / ↑]: Salto Variable',
-      '• [J] o [Z]: Lanza Encadenada',
-      '• [K] o [X]: Parry (Vellocino de Oro)',
-      '• [E]: Alternar Reliquia (Item Box)',
+      '• [J] o [Z]: Atacar con Arma Activa',
+      '• [S / ↓] + [J / Z] (aire): Golpe',
+      '  Descendente Aéreo (rebote táctico)',
+      '• [1] / [2]: Lanza / Khopesh (Mundo 2)',
+      '• [K] o [X]: Parry Solar (al vencer',
+      '  al Jaguar y obtener el Vellocino)',
+      '• [E]: Leer Atriles / Hablar',
       '• [P] o [ESC]: Pausar Partida',
-      '',
-      'VIDA DE ESPARTA (5 GOLPES)',
-      '• Barra continua de resistencia (5 HP).',
-      '• Las Ánforas de Ambrosía restauran',
-      '  +1 o +2 puntos de vida perdidos.',
     ].join('\n');
 
     const rightCol = [
       'WALL RUN & JUMP (1 SOLO USO)',
       '• Salta hacia un muro vertical para',
-      '  trepar brevemente y presiona Salto',
+      '  trepar brevemente y pulsa Salto',
       '  para rebotar en diagonal.',
       '• REGLA ESTRICTA: ¡1 solo uso por',
       '  pared! Solo se recarga al tocar el',
       '  SUELO o una PARED OPUESTA.',
       '',
-      'PARRY SOLAR (VELLOCINO DE ORO)',
-      '• Pulsa [K/X] justo antes del golpe:',
-      '  desata onda solar, aturde 1.5s y',
-      '  refleja proyectiles al 2x de vel.',
+      'ATRILES Y RELIQUIAS PERMANENTES',
+      '• Sin Item Box: cada reliquia queda',
+      '  siempre activa en su control.',
+      '• Consulta Atriles [E] para conocer',
+      '  la historia real y cosmovisión.',
     ].join('\n');
 
     const leftText = this.add.text(px0 + 18, py0 + 44, leftCol, {

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, SCENES } from '../config/constants.js';
+import { GAME_WIDTH, GAME_HEIGHT, RENDER_SCALE, SCENES } from '../config/constants.js';
 import { PROLOGUE_SLIDES, MENU_COVER_GIF } from '../config/prologueData.js';
 import { PixelArtFactory } from '../graphics/PixelArtFactory.js';
 import soundManager from '../systems/SoundManager.js';
@@ -11,6 +11,7 @@ export class BootScene extends Phaser.Scene {
 
   preload() {
     this.cameras.main.setBackgroundColor('#070A10');
+    this.cameras.main.setZoom(RENDER_SCALE).centerOn(GAME_WIDTH / 2, GAME_HEIGHT / 2);
 
     // Loading frame UI
     const barW = 280;
@@ -19,9 +20,9 @@ export class BootScene extends Phaser.Scene {
     const by = GAME_HEIGHT / 2 + 12;
 
     const title = this.add
-      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 22, 'FORJANDO EL CÓDICE DE ORICALCO...', {
+      .text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 22, 'FORJANDO EL CÓDICE DE ORICALCO (32-BIT)...', {
         fontFamily: '"Cinzel", Georgia, serif',
-        fontSize: '14px',
+        fontSize: '13px',
         color: '#E5A93C',
         letterSpacing: 2,
       })
@@ -47,7 +48,115 @@ export class BootScene extends Phaser.Scene {
       this.load.image(slide.key, slide.src);
     }
 
-    // Preload 16-bit character portraits (Drakon Calm, Drakon Orichalcum-Scarred, Arkhon Hyperion)
+    // -----------------------------------------------------------------------
+    // 32-BIT HD DRAKON SPRITESHEETS (144x112 per frame, 44 frames — exact user designs!)
+    // -----------------------------------------------------------------------
+    this.load.spritesheet('drakon_soldier', './assets/32bit/sprites/drakon_soldier.png', {
+      frameWidth: 144,
+      frameHeight: 112,
+    });
+    this.load.spritesheet('drakon_base', './assets/32bit/sprites/drakon_base.png', {
+      frameWidth: 144,
+      frameHeight: 112,
+    });
+    this.load.spritesheet('drakon_fleece', './assets/32bit/sprites/drakon_fleece.png', {
+      frameWidth: 144,
+      frameHeight: 112,
+    });
+
+    // -----------------------------------------------------------------------
+    // 32-BIT HD JAGUAR GUARDIAN BOSS (46 frames + Tail Orbs + Waves + Fleece Drop) & ENEMIES
+    // -----------------------------------------------------------------------
+    this.load.spritesheet('boss_jaguar', './assets/32bit/sprites/boss_jaguar.png', {
+      frameWidth: 224,
+      frameHeight: 144,
+    });
+    this.load.spritesheet('proj_jaguar_orb', './assets/32bit/sprites/proj_jaguar_orb.png', {
+      frameWidth: 48,
+      frameHeight: 48,
+    });
+    this.load.spritesheet('proj_jaguar_wave', './assets/32bit/sprites/proj_jaguar_wave.png', {
+      frameWidth: 96,
+      frameHeight: 64,
+    });
+    this.load.spritesheet('item_golden_fleece', './assets/32bit/sprites/item_golden_fleece.png', {
+      frameWidth: 64,
+      frameHeight: 64,
+    });
+    this.load.spritesheet('enemy_bat', './assets/32bit/sprites/enemy_bat.png', {
+      frameWidth: 64,
+      frameHeight: 64,
+    });
+    this.load.spritesheet('enemy_spider', './assets/32bit/sprites/enemy_spider.png', {
+      frameWidth: 72,
+      frameHeight: 56,
+    });
+    this.load.spritesheet('enemy_sentinel', './assets/32bit/sprites/enemy_sentinel.png', {
+      frameWidth: 96,
+      frameHeight: 96,
+    });
+    this.load.spritesheet('enemy_guardian', './assets/32bit/sprites/enemy_guardian.png', {
+      frameWidth: 96,
+      frameHeight: 96,
+    });
+
+    // -----------------------------------------------------------------------
+    // 32-BIT MULTI-LAYER PARALLAX STAGE BACKGROUNDS (1024x720 seamless X)
+    // -----------------------------------------------------------------------
+    const bgKeys = [
+      'bg_cave_far',
+      'bg_conduits_far',
+      'bg_megalith_mid',
+      'bg_crystals_near',
+      'bg_fg_overhang',
+      'bg_archive_far',
+      'bg_archive_mid',
+      'bg_boss_far',
+      'bg_boss_mid',
+      'bg_alex_sky',
+      'bg_alex_city',
+      'bg_alex_mid',
+      'bg_alex_near',
+    ];
+    for (const k of bgKeys) {
+      this.load.image(k, `./assets/32bit/backgrounds/${k}.png`);
+    }
+
+    // -----------------------------------------------------------------------
+    // 32-BIT STAGE TILES (64x64 normal-mapped pixel art)
+    // -----------------------------------------------------------------------
+    const tileKeys = [
+      'tile_moss_top',
+      'tile_cave_rock',
+      'tile_cave_rock_b',
+      'tile_wall_grip',
+      'tile_megalith_top',
+      'tile_megalith_fill',
+      'tile_megalith_fill_b',
+      'tile_megalith_wall',
+      'tile_spikes_up',
+      'tile_spikes_down',
+      'tile_alex_top',
+      'tile_alex_fill',
+    ];
+    for (const k of tileKeys) {
+      this.load.image(k, `./assets/32bit/tiles/${k}.png`);
+    }
+
+    // -----------------------------------------------------------------------
+    // 32-BIT CHARACTER PORTRAITS (96x96 directly from Drakon's exact art + Jaguar + Hyperion)
+    // -----------------------------------------------------------------------
+    this.load.image('hud_icon_drakon', './assets/32bit/portraits/portrait_drakon_soldier.png');
+    this.load.image('hud_portrait_drakon', './assets/32bit/portraits/portrait_drakon_soldier.png');
+    this.load.image('hud_icon_drakon_fierce', './assets/32bit/portraits/portrait_drakon_soldier_fierce.png');
+    this.load.image('hud_portrait_drakon_fierce', './assets/32bit/portraits/portrait_drakon_soldier_fierce.png');
+    this.load.image('hud_portrait_drakon_base', './assets/32bit/portraits/portrait_drakon_base.png');
+    this.load.image('hud_portrait_drakon_base_fierce', './assets/32bit/portraits/portrait_drakon_base_fierce.png');
+    this.load.image('hud_portrait_drakon_fleece', './assets/32bit/portraits/portrait_drakon_fleece.png');
+    this.load.image('hud_portrait_drakon_fleece_fierce', './assets/32bit/portraits/portrait_drakon_fleece_fierce.png');
+    this.load.image('hud_portrait_jaguar', './assets/32bit/portraits/portrait_jaguar.png');
+
+    // Keep prologue & Hyperion external portraits
     this.load.image('portrait_src_drakon_calm', './assets/portraits/drakon_calm.png');
     this.load.image('portrait_src_drakon_fierce', './assets/portraits/drakon_fierce.png');
     this.load.image('portrait_src_hyperion', './assets/portraits/hyperion.png');
@@ -142,22 +251,19 @@ export class BootScene extends Phaser.Scene {
       const w = srcImg.width;
       const h = srcImg.height;
 
-      if (iconKey) {
+      if (iconKey && !this.textures.exists(iconKey)) {
         const c = iconCrop || { x: 0, y: 0, w, h };
-        const iconCanvas = buildSteppedCanvas(srcImg, c.x, c.y, c.w, c.h, 38);
-        if (this.textures.exists(iconKey)) this.textures.remove(iconKey);
+        const iconCanvas = buildSteppedCanvas(srcImg, c.x, c.y, c.w, c.h, 76);
         this.textures.addCanvas(iconKey, iconCanvas);
       }
 
-      if (bannerKey) {
-        const bannerCanvas = buildSteppedCanvas(srcImg, 0, 0, w, h, 56);
-        if (this.textures.exists(bannerKey)) this.textures.remove(bannerKey);
+      if (bannerKey && !this.textures.exists(bannerKey)) {
+        const bannerCanvas = buildSteppedCanvas(srcImg, 0, 0, w, h, 112);
         this.textures.addCanvas(bannerKey, bannerCanvas);
       }
 
-      if (prologueKey) {
-        const prolCanvas = buildSteppedCanvas(srcImg, 0, 0, w, h, 72);
-        if (this.textures.exists(prologueKey)) this.textures.remove(prologueKey);
+      if (prologueKey && !this.textures.exists(prologueKey)) {
+        const prolCanvas = buildSteppedCanvas(srcImg, 0, 0, w, h, 144);
         this.textures.addCanvas(prologueKey, prolCanvas);
       }
     };

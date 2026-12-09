@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, SCENES } from '../config/constants.js';
+import { GAME_WIDTH, GAME_HEIGHT, RENDER_SCALE, SCENES } from '../config/constants.js';
 import soundManager from '../systems/SoundManager.js';
 
 /**
@@ -22,6 +22,7 @@ export class PauseScene extends Phaser.Scene {
   }
 
   create() {
+    this.cameras.main.setZoom(RENDER_SCALE).centerOn(GAME_WIDTH / 2, GAME_HEIGHT / 2);
     this.selectedIndex = 0;
     this.buttons = [];
 
@@ -57,7 +58,7 @@ export class PauseScene extends Phaser.Scene {
       .text(
         GAME_WIDTH / 2,
         py0 + 48,
-        '[J/Z] Lanza  •  [K/X] Parry  •  Wall Jump: 1 uso/muro',
+        '[J/Z] Atacar  •  [S/↓+J/Z] Golpe Aéreo  •  [E] Atriles  •  [1/2] Armas',
         {
           fontFamily: 'monospace',
           fontSize: '9.5px',
