@@ -6,8 +6,9 @@ mi-primer-juego/node_modules/
 dist/
 mi-primer-juego/dist/
 
-# Local reference audio (excluded to avoid copyright in repository)
-mi-primer-juego/assets/audio/Parry_Vellocino.mp3
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
 
 # Local Vite & OS files
 *.local

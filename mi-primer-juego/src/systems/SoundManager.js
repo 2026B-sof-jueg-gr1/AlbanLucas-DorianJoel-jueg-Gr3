@@ -1,4 +1,4 @@
-import { AUDIO_MANIFEST } from '../config/constants.js';
+import { AUDIO_MANIFEST, versionedAssetUrl } from '../config/constants.js';
 
 /**
  * SoundManager — Hybrid External Audio + 16-Bit Web Audio Procedural Fallback
@@ -34,7 +34,7 @@ class SoundManager {
    */
   async discoverExternalAudio() {
     try {
-      const res = await fetch('./assets/audio/manifest-probe.json', { cache: 'no-store' });
+      const res = await fetch(versionedAssetUrl('./assets/audio/manifest-probe.json'), { cache: 'no-store' });
       if (res.ok) {
         const data = await res.json();
         if (data && typeof data === 'object') {
@@ -70,7 +70,7 @@ class SoundManager {
     for (const key of Object.keys(AUDIO_MANIFEST.bgm)) {
       const url = this.availableExternal.bgm[key];
       if (url) {
-        scene.load.audio(`bgm_${key}`, url);
+        scene.load.audio(`bgm_${key}`, versionedAssetUrl(url));
       }
     }
 
@@ -78,7 +78,7 @@ class SoundManager {
       if (key === 'parry_success') continue; // Preloaded directly from ./assets/audio/sfx/parry_vellocino_aeterna.wav
       const url = this.availableExternal.sfx[key];
       if (url) {
-        scene.load.audio(`sfx_${key}`, url);
+        scene.load.audio(`sfx_${key}`, versionedAssetUrl(url));
       }
     }
   }

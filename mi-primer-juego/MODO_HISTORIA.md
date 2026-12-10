@@ -3,7 +3,7 @@
 
 > **Propósito de este documento:** Servir como guía narrativa, contexto histórico-cultural y referencia de diseño para el **Modo Historia**, la evolución visual de **Drakon**, el **Prólogo Jugable en Alejandría**, el enfrentamiento contra el **Jaguar Guardián de la Cueva de los Tayos**, el encuentro con **Dédalo en Giza** (entrega de las **Alas de Ícaro** y el **Khopesh de Oricalco**) y los **Atriles Informativos** distribuidos en los niveles.
 >
-> **Nota de estado de implementación:** En el prototipo actual (`src/`), el prólogo se encuentra implementado como una secuencia cinemática de 6 pantallas (`PrologueScene.js`) y las Alas de Ícaro aparecen temporalmente en el Nivel 1-1. Las especificaciones de **Prólogo Jugable Dinámico**, **Atriles Informativos**, **Jefe Jaguar**, **Dédalo en Mundo 2**, **Khopesh de Oricalco (`[1]`/`[2]`)** y **Golpe Descendente Aéreo** forman parte del diseño narrativo y jugable oficial pendiente de implementación en código.
+> **Nota de estado de implementación (`32-Bits HD`):** En la versión actual (`src/`), ya se encuentran **completamente implementados** el rediseño en **Pixel Art de 32 Bits (`1280 × 720`)**, las **3 apariencias oficiales de Drakon**, el **Prólogo Jugable Dinámico en Alejandría (`ProloguePlayableData.js`)** con la transición cinemática de los **Actos III–VI (`ImagenesPrologo/3.jpeg`–`6.jpeg`)**, los **Atriles Informativos (`[E]`)**, el **Golpe Descendente Aéreo (`Abajo + Ataque`)** y la batalla completa contra **El Jaguar Guardián de los Tayos (`JaguarBoss.js`, Nivel `1-3`)** con entrega del **Vellocino de Oro**. El encuentro con **Dédalo en el Mundo 2 (Subsuelo de Giza)** permanece como la continuación de campaña (con el Khopesh `[2]` y las Alas de Ícaro ya soportados en el motor).
 
 ---
 

@@ -4,7 +4,9 @@
  * and play right after Drakon confronts Arkhon Hyperion in the Playable Alexandria Prologue.
  */
 
-export const MENU_COVER_GIF = encodeURI('./ImagenesPrologo/PortadaJuego.gif');
+import { versionedAssetUrl } from './constants.js';
+
+export const MENU_COVER_GIF = versionedAssetUrl(encodeURI('./ImagenesPrologo/PortadaJuego.gif'));
 
 /** Index in PROLOGUE_SLIDES where the post-Hyperion transition begins (Acto III = index 2) */
 export const HYPERION_TRANSITION_START_INDEX = 2;
@@ -17,7 +19,7 @@ export const PROLOGUE_SLIDES = [
     title: 'EL SERAPEO OCULTO',
     epigraph:
       '«Alejandría, 48 a.C. • Bajo la Gran Biblioteca, la Guardia de Bronce custodia los misterios del Códice de Oricalco.»',
-    src: encodeURI('./ImagenesPrologo/1. Serapero Oculto.jpg'),
+    src: versionedAssetUrl(encodeURI('./ImagenesPrologo/1. Serapero Oculto.jpg')),
     kenBurns: { fromScale: 1.01, toScale: 1.06, fromX: -0.8, toX: 0.8, fromY: 0, toY: -0.5 },
     particles: 'dust_gold',
     shake: false,
@@ -38,7 +40,7 @@ export const PROLOGUE_SLIDES = [
     title: 'TRAICIÓN Y MASACRE',
     epigraph:
       '«La paz se quiebra desde adentro • El fuego devora el Serapeo mientras la Guardia de Bronce cae traicionada.»',
-    src: encodeURI('./ImagenesPrologo/2. Traicion y Masacre.jpg'),
+    src: versionedAssetUrl(encodeURI('./ImagenesPrologo/2. Traicion y Masacre.jpg')),
     kenBurns: { fromScale: 1.06, toScale: 1.01, fromX: 1.0, toX: -0.8, fromY: -0.5, toY: 0.4 },
     particles: 'embers',
     shake: false,
@@ -59,7 +61,7 @@ export const PROLOGUE_SLIDES = [
     title: 'CONFRONTACIÓN EN LAS LLAMAS',
     epigraph:
       '«Alejandría, 48 a.C. • Tras el aviso del soldado superviviente, el capitán Drakon encara al Arkhon Hyperion frente al Monolito del Logos en la biblioteca en llamas.»',
-    src: encodeURI('./ImagenesPrologo/3.jpeg'),
+    src: versionedAssetUrl(encodeURI('./ImagenesPrologo/3.jpeg')),
     kenBurns: { fromScale: 1.01, toScale: 1.055, fromX: -0.9, toX: 0.9, fromY: 0.4, toY: -0.4 },
     particles: 'embers',
     shake: { duration: 300, intensity: 0.005 },
@@ -85,7 +87,7 @@ export const PROLOGUE_SLIDES = [
     title: 'LA ACTIVACIÓN DEL MONOLITO',
     epigraph:
       '«El despertar del Códice • Hyperion desata la resonancia del Logos, liberando torrentes de energía de Oricalco y relámpagos que fracturan el santuario.»',
-    src: encodeURI('./ImagenesPrologo/4.jpeg'),
+    src: versionedAssetUrl(encodeURI('./ImagenesPrologo/4.jpeg')),
     kenBurns: { fromScale: 1.015, toScale: 1.065, fromX: 0.6, toX: -0.6, fromY: 0.5, toY: -0.6 },
     particles: 'orichalcum_sparks',
     shake: { duration: 520, intensity: 0.009 },
@@ -111,7 +113,7 @@ export const PROLOGUE_SLIDES = [
     title: 'LA EXPLOSIÓN Y EL DESTIERRO',
     epigraph:
       '«El torbellino del tiempo • El casco y la capa de Drakon se deshacen en el vórtice mientras el Oricalco graba cicatrices ardientes en su piel y lo arroja al abismo dimensional.»',
-    src: encodeURI('./ImagenesPrologo/5.jpeg'),
+    src: versionedAssetUrl(encodeURI('./ImagenesPrologo/5.jpeg')),
     kenBurns: { fromScale: 1.065, toScale: 1.015, fromX: -0.8, toX: 0.8, fromY: -0.4, toY: 0.5 },
     particles: 'orichalcum_sparks',
     shake: { duration: 680, intensity: 0.013 },
@@ -137,7 +139,7 @@ export const PROLOGUE_SLIDES = [
     title: 'EL DESPERTAR EN LA CUEVA DE LOS TAYOS',
     epigraph:
       '«El Desterrado de Bronce • Siglos después, en las entrañas de la Amazonía ecuatoriana, Drakon despierta sin casco ni capa, marcado por las cicatrices doradas.»',
-    src: encodeURI('./ImagenesPrologo/6.jpeg'),
+    src: versionedAssetUrl(encodeURI('./ImagenesPrologo/6.jpeg')),
     kenBurns: { fromScale: 1.055, toScale: 1.01, fromX: 0, toX: 0, fromY: -0.6, toY: 0.3 },
     particles: 'biolum_spores',
     shake: false,

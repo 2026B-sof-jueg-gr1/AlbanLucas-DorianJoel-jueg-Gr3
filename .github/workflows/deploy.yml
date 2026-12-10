@@ -11,10 +11,10 @@ permissions:
   pages: write
   id-token: write
 
-# Permite una sola ejecución simultánea de despliegue
+# Permite una sola ejecución simultánea de despliegue y cancela builds antiguos para que nunca sobrescriban el último commit
 concurrency:
   group: "pages"
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:

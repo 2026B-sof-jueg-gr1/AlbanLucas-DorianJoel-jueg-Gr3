@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH, GAME_HEIGHT, RENDER_SCALE, SCENES } from '../config/constants.js';
+import { GAME_WIDTH, GAME_HEIGHT, RENDER_SCALE, SCENES, versionedAssetUrl } from '../config/constants.js';
 import { PROLOGUE_SLIDES, MENU_COVER_GIF } from '../config/prologueData.js';
 import { PixelArtFactory } from '../graphics/PixelArtFactory.js';
 import soundManager from '../systems/SoundManager.js';
@@ -51,15 +51,15 @@ export class BootScene extends Phaser.Scene {
     // -----------------------------------------------------------------------
     // 32-BIT HD DRAKON SPRITESHEETS (144x112 per frame, 44 frames — exact user designs!)
     // -----------------------------------------------------------------------
-    this.load.spritesheet('drakon_soldier', './assets/32bit/sprites/drakon_soldier.png', {
+    this.load.spritesheet('drakon_soldier', versionedAssetUrl('./assets/32bit/sprites/drakon_soldier.png'), {
       frameWidth: 144,
       frameHeight: 112,
     });
-    this.load.spritesheet('drakon_base', './assets/32bit/sprites/drakon_base.png', {
+    this.load.spritesheet('drakon_base', versionedAssetUrl('./assets/32bit/sprites/drakon_base.png'), {
       frameWidth: 144,
       frameHeight: 112,
     });
-    this.load.spritesheet('drakon_fleece', './assets/32bit/sprites/drakon_fleece.png', {
+    this.load.spritesheet('drakon_fleece', versionedAssetUrl('./assets/32bit/sprites/drakon_fleece.png'), {
       frameWidth: 144,
       frameHeight: 112,
     });
@@ -67,35 +67,35 @@ export class BootScene extends Phaser.Scene {
     // -----------------------------------------------------------------------
     // 32-BIT HD JAGUAR GUARDIAN BOSS (46 frames + Tail Orbs + Waves + Fleece Drop) & ENEMIES
     // -----------------------------------------------------------------------
-    this.load.spritesheet('boss_jaguar', './assets/32bit/sprites/boss_jaguar.png', {
+    this.load.spritesheet('boss_jaguar', versionedAssetUrl('./assets/32bit/sprites/boss_jaguar.png'), {
       frameWidth: 224,
       frameHeight: 144,
     });
-    this.load.spritesheet('proj_jaguar_orb', './assets/32bit/sprites/proj_jaguar_orb.png', {
+    this.load.spritesheet('proj_jaguar_orb', versionedAssetUrl('./assets/32bit/sprites/proj_jaguar_orb.png'), {
       frameWidth: 48,
       frameHeight: 48,
     });
-    this.load.spritesheet('proj_jaguar_wave', './assets/32bit/sprites/proj_jaguar_wave.png', {
+    this.load.spritesheet('proj_jaguar_wave', versionedAssetUrl('./assets/32bit/sprites/proj_jaguar_wave.png'), {
       frameWidth: 96,
       frameHeight: 64,
     });
-    this.load.spritesheet('item_golden_fleece', './assets/32bit/sprites/item_golden_fleece.png', {
+    this.load.spritesheet('item_golden_fleece', versionedAssetUrl('./assets/32bit/sprites/item_golden_fleece.png'), {
       frameWidth: 64,
       frameHeight: 64,
     });
-    this.load.spritesheet('enemy_bat', './assets/32bit/sprites/enemy_bat.png', {
+    this.load.spritesheet('enemy_bat', versionedAssetUrl('./assets/32bit/sprites/enemy_bat.png'), {
       frameWidth: 64,
       frameHeight: 64,
     });
-    this.load.spritesheet('enemy_spider', './assets/32bit/sprites/enemy_spider.png', {
+    this.load.spritesheet('enemy_spider', versionedAssetUrl('./assets/32bit/sprites/enemy_spider.png'), {
       frameWidth: 72,
       frameHeight: 56,
     });
-    this.load.spritesheet('enemy_sentinel', './assets/32bit/sprites/enemy_sentinel.png', {
+    this.load.spritesheet('enemy_sentinel', versionedAssetUrl('./assets/32bit/sprites/enemy_sentinel.png'), {
       frameWidth: 96,
       frameHeight: 96,
     });
-    this.load.spritesheet('enemy_guardian', './assets/32bit/sprites/enemy_guardian.png', {
+    this.load.spritesheet('enemy_guardian', versionedAssetUrl('./assets/32bit/sprites/enemy_guardian.png'), {
       frameWidth: 96,
       frameHeight: 96,
     });
@@ -119,7 +119,7 @@ export class BootScene extends Phaser.Scene {
       'bg_alex_near',
     ];
     for (const k of bgKeys) {
-      this.load.image(k, `./assets/32bit/backgrounds/${k}.png`);
+      this.load.image(k, versionedAssetUrl(`./assets/32bit/backgrounds/${k}.png`));
     }
 
     // -----------------------------------------------------------------------
@@ -140,29 +140,29 @@ export class BootScene extends Phaser.Scene {
       'tile_alex_fill',
     ];
     for (const k of tileKeys) {
-      this.load.image(k, `./assets/32bit/tiles/${k}.png`);
+      this.load.image(k, versionedAssetUrl(`./assets/32bit/tiles/${k}.png`));
     }
 
     // -----------------------------------------------------------------------
     // 32-BIT CHARACTER PORTRAITS (96x96 directly from Drakon's exact art + Jaguar + Hyperion)
     // -----------------------------------------------------------------------
-    this.load.image('hud_icon_drakon', './assets/32bit/portraits/portrait_drakon_soldier.png');
-    this.load.image('hud_portrait_drakon', './assets/32bit/portraits/portrait_drakon_soldier.png');
-    this.load.image('hud_icon_drakon_fierce', './assets/32bit/portraits/portrait_drakon_soldier_fierce.png');
-    this.load.image('hud_portrait_drakon_fierce', './assets/32bit/portraits/portrait_drakon_soldier_fierce.png');
-    this.load.image('hud_portrait_drakon_base', './assets/32bit/portraits/portrait_drakon_base.png');
-    this.load.image('hud_portrait_drakon_base_fierce', './assets/32bit/portraits/portrait_drakon_base_fierce.png');
-    this.load.image('hud_portrait_drakon_fleece', './assets/32bit/portraits/portrait_drakon_fleece.png');
-    this.load.image('hud_portrait_drakon_fleece_fierce', './assets/32bit/portraits/portrait_drakon_fleece_fierce.png');
-    this.load.image('hud_portrait_jaguar', './assets/32bit/portraits/portrait_jaguar.png');
+    this.load.image('hud_icon_drakon', versionedAssetUrl('./assets/32bit/portraits/portrait_drakon_soldier.png'));
+    this.load.image('hud_portrait_drakon', versionedAssetUrl('./assets/32bit/portraits/portrait_drakon_soldier.png'));
+    this.load.image('hud_icon_drakon_fierce', versionedAssetUrl('./assets/32bit/portraits/portrait_drakon_soldier_fierce.png'));
+    this.load.image('hud_portrait_drakon_fierce', versionedAssetUrl('./assets/32bit/portraits/portrait_drakon_soldier_fierce.png'));
+    this.load.image('hud_portrait_drakon_base', versionedAssetUrl('./assets/32bit/portraits/portrait_drakon_base.png'));
+    this.load.image('hud_portrait_drakon_base_fierce', versionedAssetUrl('./assets/32bit/portraits/portrait_drakon_base_fierce.png'));
+    this.load.image('hud_portrait_drakon_fleece', versionedAssetUrl('./assets/32bit/portraits/portrait_drakon_fleece.png'));
+    this.load.image('hud_portrait_drakon_fleece_fierce', versionedAssetUrl('./assets/32bit/portraits/portrait_drakon_fleece_fierce.png'));
+    this.load.image('hud_portrait_jaguar', versionedAssetUrl('./assets/32bit/portraits/portrait_jaguar.png'));
 
     // Keep prologue & Hyperion external portraits
-    this.load.image('portrait_src_drakon_calm', './assets/portraits/drakon_calm.png');
-    this.load.image('portrait_src_drakon_fierce', './assets/portraits/drakon_fierce.png');
-    this.load.image('portrait_src_hyperion', './assets/portraits/hyperion.png');
+    this.load.image('portrait_src_drakon_calm', versionedAssetUrl('./assets/portraits/drakon_calm.png'));
+    this.load.image('portrait_src_drakon_fierce', versionedAssetUrl('./assets/portraits/drakon_fierce.png'));
+    this.load.image('portrait_src_hyperion', versionedAssetUrl('./assets/portraits/hyperion.png'));
 
     // Preload 100% original copyright-free Golden Fleece Parry SFX (`1,128.000 ms` exact)
-    this.load.audio('sfx_parry_success', './assets/audio/sfx/parry_vellocino_aeterna.wav');
+    this.load.audio('sfx_parry_success', versionedAssetUrl('./assets/audio/sfx/parry_vellocino_aeterna.wav'));
 
     // Enqueue any user-provided audio files discovered in `assets/audio/`
     soundManager.queuePhaserLoads(this);
