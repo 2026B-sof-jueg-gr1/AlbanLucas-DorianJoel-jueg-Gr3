@@ -3088,7 +3088,7 @@ export class PixelArtFactory {
     // Register full 44-frame animation set for ALL THREE Drakon Appearances + legacy alias!
     const registerDrakonSet = (prefix, texKey) => {
       safeCreate({ key: `${prefix}_idle`, frames: scene.anims.generateFrameNumbers(texKey, { start: 0, end: 3 }), frameRate: 6, repeat: -1 });
-      safeCreate({ key: `${prefix}_run`, frames: scene.anims.generateFrameNumbers(texKey, { start: 4, end: 11 }), frameRate: 12, repeat: -1 });
+      safeCreate({ key: `${prefix}_run`, frames: scene.anims.generateFrameNumbers(texKey, { start: 4, end: 9 }), frameRate: 11, repeat: -1 });
       safeCreate({ key: `${prefix}_jump`, frames: scene.anims.generateFrameNumbers(texKey, { start: 12, end: 13 }), frameRate: 8, repeat: -1 });
       safeCreate({ key: `${prefix}_fall`, frames: scene.anims.generateFrameNumbers(texKey, { start: 14, end: 15 }), frameRate: 8, repeat: -1 });
       safeCreate({ key: `${prefix}_wall_run`, frames: scene.anims.generateFrameNumbers(texKey, { start: 16, end: 19 }), frameRate: 15, repeat: -1 });
@@ -3097,7 +3097,7 @@ export class PixelArtFactory {
       safeCreate({ key: `${prefix}_parry_stance`, frames: scene.anims.generateFrameNumbers(texKey, { start: 26, end: 29 }), duration: 260, repeat: 0 });
       safeCreate({ key: `${prefix}_parry_counter`, frames: scene.anims.generateFrameNumbers(texKey, { start: 30, end: 37 }), duration: 1128, repeat: 0 });
       safeCreate({ key: `${prefix}_hurt`, frames: scene.anims.generateFrameNumbers(texKey, { start: 38, end: 39 }), frameRate: 10, repeat: -1 });
-      safeCreate({ key: `${prefix}_down_attack`, frames: scene.anims.generateFrameNumbers(texKey, { start: 40, end: 41 }), frameRate: 14, repeat: 0 });
+      safeCreate({ key: `${prefix}_down_attack`, frames: scene.anims.generateFrameNumbers(texKey, { start: 40, end: 41 }), frameRate: 10, repeat: -1 });
       safeCreate({ key: `${prefix}_khopesh_attack`, frames: scene.anims.generateFrameNumbers(texKey, { start: 42, end: 43 }), frameRate: 16, repeat: 0 });
     };
 
@@ -3130,9 +3130,16 @@ export class PixelArtFactory {
     safeCreate({ key: 'proj_jaguar_wave_anim', frames: scene.anims.generateFrameNumbers('proj_jaguar_wave', { start: 0, end: 2 }), frameRate: 12, repeat: -1 });
     safeCreate({ key: 'item_fleece_pulse', frames: scene.anims.generateFrameNumbers('item_golden_fleece', { start: 0, end: 1 }), frameRate: 4, repeat: -1 });
 
-    // Prologue NPCs & Lecterns
+    // Prologue NPCs, 32-Bit Arkhon Hyperion & Atlantean Monolith
     safeCreate({ key: 'survivor_idle', frames: scene.anims.generateFrameNumbers('prop_survivor_spartan', { start: 0, end: 1 }), frameRate: 2.5, repeat: -1 });
     safeCreate({ key: 'monolith_pulse', frames: scene.anims.generateFrameNumbers('prop_monolith_hyperion', { start: 0, end: 1 }), frameRate: 3.5, repeat: -1 });
+    safeCreate({ key: 'monolith_32bit_pulse', frames: scene.anims.generateFrameNumbers('prop_monolith_32bit', { start: 0, end: 1 }), frameRate: 3.5, repeat: -1 });
+    safeCreate({ key: 'hyperion_idle', frames: [{ key: 'npc_hyperion', frame: 0 }], frameRate: 1 });
+    safeCreate({ key: 'hyperion_hover', frames: [{ key: 'npc_hyperion', frame: 1 }], frameRate: 1 });
+    safeCreate({ key: 'hyperion_cast', frames: [{ key: 'npc_hyperion', frame: 2 }], frameRate: 1 });
+    safeCreate({ key: 'hyperion_invoke', frames: [{ key: 'npc_hyperion', frame: 3 }], frameRate: 1 });
+    safeCreate({ key: 'hyperion_hurt', frames: [{ key: 'npc_hyperion', frame: 4 }], frameRate: 1 });
+    safeCreate({ key: 'hyperion_ascend', frames: [{ key: 'npc_hyperion', frame: 5 }], frameRate: 1 });
 
     // Deployable Wings of Icarus (only shown while gliding in mid-air!)
     safeCreate({ key: 'icaro_deploy', frames: scene.anims.generateFrameNumbers('wings_icaro', { start: 0, end: 1 }), frameRate: 16, repeat: 0 });

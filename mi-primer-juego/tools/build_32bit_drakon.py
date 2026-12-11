@@ -28,6 +28,8 @@ os.makedirs(SPRITES_DIR, exist_ok=True)
 os.makedirs(PORTRAITS_DIR, exist_ok=True)
 
 SHEET_REF = r"C:\Users\doria\.gemini\antigravity\brain\1df4a65f-6ec2-48c6-8a22-95b50eca85fa\.user_uploaded\media_1796703937795_c33955f4.jpg"
+RUN_SHEET_REF = os.path.join(OUT_DIR, "sources", "drakon_run_6f.jpg")
+DOWN_ATK_REF = os.path.join(OUT_DIR, "sources", "drakon_down_attack.png")
 BASE_PNG = os.path.join(ROOT, "Drakon - Estado Base.png")
 SOLDIER_JPG = os.path.join(ROOT, "Drakon - Soldado Inicial.jpg")
 FLEECE_PNG = os.path.join(ROOT, "Drakon - Vellocino de Oro.png")
@@ -235,6 +237,216 @@ def extract_sheet_poses():
     return rows_poses[0], rows_poses[1]
 
 
+def extract_6frame_run_sprites():
+    """
+    Extracts the 6 official user-supplied 32-bit running sprites from `sources/drakon_run_6f.jpg`.
+    Preserves exact pixel-art detail, removes navy backdrop cleanly (including trapped inner pockets
+    between legs/arms), and returns [(rgba_crop, y_bottom_offset), ...].
+    """
+    im = Image.open(RUN_SHEET_REF).convert("RGB")
+    arr = np.array(im)
+    bg = arr[10, 10]
+    rgba = flood_fill_bg(arr, bg, tol=34, remove_interior_navy=True)
+    fg = rgba[:, :, 3] > 0
+
+    col_has = fg.any(axis=0)
+    spans = []
+    in_run = False
+    s = 0
+    for x, v in enumerate(col_has):
+        if v and not in_run:
+            in_run = True
+            s = x
+        elif not v and in_run:
+            in_run = False
+            if x - s > 40:
+                spans.append((s, x - 1))
+    if in_run and (im.width - s) > 40:
+        spans.append((s, im.width - 1))
+
+    assert len(spans) == 6, f"Expected 6 run sprites in {RUN_SHEET_REF}, got {len(spans)}: {spans}"
+
+    max_bottom = 0
+    raw_items = []
+    for x0, x1 in spans:
+        sub = rgba[:, x0 : x1 + 1]
+        ys = np.where(sub[:, :, 3] > 25)[0]
+        y0, y1 = int(ys.min()), int(ys.max())
+        max_bottom = max(max_bottom, y1)
+        crop = trim_rgba(Image.fromarray(sub[y0 : y1 + 1, :], "RGBA"))
+        raw_items.append((crop, y1))
+
+    return [(crop, y1 - max_bottom) for crop, y1 in raw_items]
+
+
+def build_official_6frame_run(run_raw_items, scale_factor, variant_name="base", helmet_im=None, cape_im=None, fleece_arm_back=None, fleece_arm_fwd=None):
+    """
+    Builds the 6 official Drakon run frames (frames 4..9; 10..11 mirror 4..5 for 44-frame slot compatibility)
+    anchored rock-solidly by head/torso centroid so there is ZERO horizontal jitter across wide stride
+    and compact passing frames!
+    """
+    cape_waves = [14, 19, 24, 15, 20, 23]
+    out_frames = []
+
+    for idx, (raw_crop, dy_raw) in enumerate(run_raw_items):
+        th = max(1, int(round(raw_crop.height * scale_factor)))
+        scaled = add_crisp_outline(resize_pixel_art(raw_crop, th))
+        dy_scaled = int(round(dy_raw * scale_factor))
+        hx_base, hy_base = detect_head_anchor(scaled)
+
+        # Adapt sprite for Variant
+        if variant_name == "fleece":
+            # Overlay the Golden Fleece golden ram pauldron + bracer cleanly onto Drakon's right shoulder/arm!
+            is_passing = idx in (1, 4)
+            gear = fleece_arm_fwd if is_passing else fleece_arm_back
+            if gear is not None:
+                fr_im = scaled.copy()
+                if is_passing:
+                    gx = max(0, hx_base - int(gear.width * 0.92))
+                    gy = max(0, hy_base + 11)
+                else:
+                    gx = max(0, hx_base - int(gear.width * 1.10))
+                    gy = max(0, hy_base + 10)
+                fr_im.alpha_composite(gear, (gx, gy))
+                final_im = fr_im
+                anchor_x = hx_base
+            else:
+                final_im = scaled
+                anchor_x = hx_base
+        elif variant_name == "soldier" and helmet_im is not None and cape_im is not None:
+            # Remove Orichalcum arm scars, remove exposed hair above brow, add Corinthian helmet + billowing scarlet cape!
+            sol_im = composite_soldier_pose(
+                scaled,
+                helmet_im,
+                cape_im,
+                cape_angle=cape_waves[idx],
+                cape_dx=-10,
+                cape_dy=2,
+                head_angle=-4 if idx not in (1, 4) else -2,
+                head_dx=2,
+                head_dy=1,
+            )
+            final_im = sol_im
+            # Re-measure head anchor on the helmeted sprite (shift slightly right because plume extends left)
+            hx_sol, _ = detect_head_anchor(sol_im)
+            anchor_x = hx_sol + 4
+        else:
+            final_im = scaled
+            anchor_x = hx_base
+
+        # Place into 144x112 frame aligning head/torso X to CENTER_X + 6 and feet cleanly to GROUND_Y!
+        frame = Image.new("RGBA", (FW, FH), (0, 0, 0, 0))
+        px = int(round((CENTER_X + 6) - anchor_x))
+        py = int(round(GROUND_Y - final_im.height + dy_scaled))
+        px = max(0, min(FW - final_im.width, px))
+        py = max(0, min(FH - final_im.height, py))
+        frame.alpha_composite(final_im, (px, py))
+        out_frames.append(frame)
+
+    # Pad 6 frames -> 8 slots (slots 4..9 are the 6-frame run cycle; slots 10..11 mirror 4..5 so indices 12..43 stay fixed)
+    return out_frames + [out_frames[0].copy(), out_frames[1].copy()]
+
+
+def resize_down_attack_crisp(im, target_h):
+    """Resizes the official downward spear plunge sprite while preserving crisp dark outlines AND golden slash wisps."""
+    scale = target_h / im.height
+    target_w = max(1, int(round(im.width * scale)))
+    resized = im.resize((target_w, target_h), Image.Resampling.LANCZOS)
+    arr = np.array(resized)
+    r = arr[:, :, 0].astype(int)
+    g = arr[:, :, 1].astype(int)
+    b = arr[:, :, 2].astype(int)
+    a = arr[:, :, 3]
+    is_gold_fx = (r > 185) & (g > 140) & (r > b + 20)
+    solid_body = (~is_gold_fx) & (a >= 105)
+    clear_body = (~is_gold_fx) & (a < 105)
+    arr[solid_body, 3] = 255
+    arr[clear_body, 3] = 0
+    arr[is_gold_fx & (a < 32), 3] = 0
+    return Image.fromarray(arr, "RGBA")
+
+
+def build_official_down_attack_frames(variant_name="base", helmet_im=None, cape_im=None, fleece_gear=None):
+    """
+    Builds the 2 looping frames (40..41) of Drakon's Aerial Downward Spear Plunge directly from
+    `sources/drakon_down_attack.png` for all 3 appearances (Base, Soldier, Fleece).
+    """
+    raw = trim_rgba(Image.open(DOWN_ATK_REF).convert("RGBA"))
+    base_scaled = resize_down_attack_crisp(raw, 102)
+
+    if variant_name == "fleece" and fleece_gear is not None:
+        # Overlay Golden Fleece ram pauldron onto Drakon's raised right shoulder
+        im_var = base_scaled.copy()
+        pauldron = fleece_gear.crop((0, 0, fleece_gear.width, int(fleece_gear.height * 0.56)))
+        pauldron_rot = trim_rgba(pauldron.rotate(-14, resample=Image.Resampling.NEAREST, expand=True))
+        px_p = max(0, int(im_var.width * 0.32))
+        py_p = max(0, int(im_var.height * 0.22))
+        im_var.alpha_composite(pauldron_rot, (px_p, py_p))
+    elif variant_name == "soldier" and helmet_im is not None and cape_im is not None:
+        clean = remove_arm_runes(base_scaled)
+        # Detect head center inside the diving torso (head is around x=58%, y=25% of sprite)
+        W, H = clean.size
+        hx = int(W * 0.62)
+        hy = int(H * 0.25)
+        # Clear exposed dark hair pixels right above forehead so Corinthian helmet sits cleanly
+        c_arr = np.array(clean).copy()
+        yy, xx = np.mgrid[0:H, 0:W]
+        rgb_max = c_arr[:, :, :3].max(axis=2)
+        hair_zone = (yy >= int(H * 0.12)) & (yy <= hy + 4) & (xx >= hx - 16) & (xx <= hx + 18)
+        is_hair = (c_arr[:, :, 3] > 128) & hair_zone & (rgb_max < 78)
+        c_arr[is_hair, 3] = 0
+        clean = Image.fromarray(c_arr, "RGBA")
+
+        pad_l, pad_t, pad_r, pad_b = 18, 16, 12, 6
+        canvas = Image.new("RGBA", (W + pad_l + pad_r, H + pad_t + pad_b), (0, 0, 0, 0))
+        # Flowing scarlet cape trailing upward-left in the dive wind!
+        cape_up = cape_im.rotate(-30, resample=Image.Resampling.NEAREST, expand=True)
+        canvas.alpha_composite(cape_up, (max(0, pad_l + hx - cape_up.width - 14), max(0, pad_t + hy - 14)))
+        canvas.alpha_composite(clean, (pad_l, pad_t))
+        helm_rot = helmet_im.rotate(-8, resample=Image.Resampling.NEAREST, expand=True)
+        canvas.alpha_composite(
+            helm_rot,
+            (max(0, pad_l + hx - int(helm_rot.width * 0.54) + 2), max(0, pad_t + hy - int(helm_rot.height * 0.58))),
+        )
+        im_var = trim_rgba(canvas)
+        if im_var.height > FH - 4:
+            im_var = resize_down_attack_crisp(im_var, FH - 4)
+    else:
+        im_var = base_scaled
+
+    frames_out = []
+    for idx in range(2):
+        fr = Image.new("RGBA", (FW, FH), (0, 0, 0, 0))
+        px = int(round(CENTER_X - im_var.width * 0.44))
+        py = int(round(FH - im_var.height - 2 + idx))
+        px = max(0, min(FW - im_var.width, px))
+        py = max(0, min(FH - im_var.height, py))
+
+        spr = im_var.copy()
+        if idx == 1:
+            # Frame 41: subtle golden energy pulse on spear slash & Orichalcum glow
+            arr = np.array(spr)
+            r, g, b, a = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2], arr[:, :, 3]
+            glow = (a > 60) & (r > 205) & (g > 160) & (r > b + 20)
+            arr[glow, 0] = np.minimum(255, arr[glow, 0].astype(int) + 18)
+            arr[glow, 1] = np.minimum(255, arr[glow, 1].astype(int) + 22)
+            arr[glow, 2] = np.minimum(255, arr[glow, 2].astype(int) + 26)
+            spr = Image.fromarray(arr, "RGBA")
+
+        fr.alpha_composite(spr, (px, py))
+        if idx == 1:
+            d = ImageDraw.Draw(fr, "RGBA")
+            tip_x = min(FW - 6, px + int(im_var.width * 0.80))
+            tip_y = min(FH - 4, py + im_var.height - 4)
+            for ox, oy in [(-8, -10), (4, -14), (-14, -4), (6, -4)]:
+                sx, sy = tip_x + ox, tip_y + oy
+                if 2 <= sx < FW - 3 and 2 <= sy < FH - 3:
+                    d.rectangle([sx, sy, sx + 1, sy + 1], fill=(255, 250, 215, 240))
+        frames_out.append(fr)
+
+    return frames_out
+
+
 def remove_arm_runes(im):
     arr = np.array(im).copy()
     H, W = arr.shape[:2]
@@ -322,8 +534,31 @@ def extract_fleece_arm_gear(fleece_idle_im, base_idle_im):
     yy, xx = np.mgrid[0:h, 0:w]
     zone = (xx < int(w * 0.60)) & (yy > int(h * 0.18)) & (yy < int(h * 0.68))
     mask &= zone
+    # Keep only the main connected gear cluster (eliminates stray 1-3px specs below elbow!)
+    vis = np.zeros((h, w), dtype=bool)
+    best_comp = []
+    for y0 in range(h):
+        for x0 in range(w):
+            if mask[y0, x0] and not vis[y0, x0]:
+                q = deque([(y0, x0)])
+                vis[y0, x0] = True
+                comp = []
+                while q:
+                    cy, cx = q.popleft()
+                    comp.append((cy, cx))
+                    for dy in (-1, 0, 1):
+                        for dx in (-1, 0, 1):
+                            ny, nx = cy + dy, cx + dx
+                            if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not vis[ny, nx]:
+                                vis[ny, nx] = True
+                                q.append((ny, nx))
+                if len(comp) > len(best_comp):
+                    best_comp = comp
+    clean_mask = np.zeros((h, w), dtype=bool)
+    for cy, cx in best_comp:
+        clean_mask[cy, cx] = True
     out = np.zeros_like(fa)
-    out[mask] = fa[mask]
+    out[clean_mask] = fa[clean_mask]
     return trim_rgba(Image.fromarray(out, "RGBA"))
 
 
@@ -786,14 +1021,14 @@ def draw_boot_sparks(frame, side_x, boot_y, frame_idx):
     return frame
 
 
-def build_44_frame_sheet(variant_name, poses, hero_idle_im, spear_vert_im, cape_im=None):
+def build_44_frame_sheet(variant_name, poses, hero_idle_im, spear_vert_im, cape_im=None, official_run_frames=None, official_down_frames=None):
     """
     Assembles all 44 animation frames (0..43) into an 8x6 32-bit spritesheet (1152x672).
     STRICT SEPARATION:
       - Normal Jump (12..13): Rising heroic leap (Col 2)
       - Normal Fall (14..15): Balanced airborne descent (NO wall-cling palm!)
       - Wall-Run (16..19) & Wall-Slide (20..21): EXCLUSIVELY uses Col 3 Wall-Cling / Wall-Jump pose!
-      - Run (4..11): Natural 8-frame biomechanically articulated sprint cycle!
+      - Run (4..9): Official 6-frame hand-crafted 32-bit sprint cycle (10..11 mirror 4..5 for fixed indices)!
     """
     sheet = Image.new("RGBA", (FW * COLS, FH * ROWS), (0, 0, 0, 0))
     frames = []
@@ -812,9 +1047,12 @@ def build_44_frame_sheet(variant_name, poses, hero_idle_im, spear_vert_im, cape_
     frames.append(place_in_frame(make_breathing_idle(idle_src, -1, True)))
     frames.append(place_in_frame(make_breathing_idle(idle_src, 0, False)))
 
-    # --- 4..11: RUN (8 frames — smooth natural articulated 32-bit sprint cycle!) ---
-    run_frames = build_natural_run_cycle(run_src, variant_name=variant_name, cape_im=cape_im)
-    frames.extend(run_frames)
+    # --- 4..11: RUN (6 official frames in 4..9 + 2 padding copies in 10..11 so 12..43 remain invariant!) ---
+    if official_run_frames is not None:
+        frames.extend(official_run_frames)
+    else:
+        run_frames = build_natural_run_cycle(run_src, variant_name=variant_name, cape_im=cape_im)
+        frames.extend(run_frames)
 
     # --- 12..13: JUMP (2 frames — heroic rising leap from Col 2, ZERO wall-cling sprite!) ---
     frames.append(place_in_frame(jump_src, dy=-2))
@@ -862,23 +1100,26 @@ def build_44_frame_sheet(variant_name, poses, hero_idle_im, spear_vert_im, cape_
     frames.append(place_in_frame(hurt_src, dx=-5, dy=-2))
     frames.append(place_in_frame(hurt_src.rotate(6, resample=Image.Resampling.NEAREST, expand=True), dx=-8, dy=-4))
 
-    # --- 40..41: AERIAL DOWNWARD SPEAR PLUNGE (2 frames — uses Jump body, NEVER wall-cling!) ---
-    for idx in range(2):
-        fr = Image.new("RGBA", (FW, FH), (0, 0, 0, 0))
-        body_im = jump_src
-        bx = int(CENTER_X - body_im.width * 0.5)
-        by = max(0, GROUND_Y - body_im.height - 14 + idx * 3)
-        fr.alpha_composite(body_im, (bx, by))
-        sx = CENTER_X - spear_vert_im.width // 2 + 4
-        sy = min(FH - spear_vert_im.height, by + 34 + idx * 5)
-        fr.alpha_composite(spear_vert_im, (sx, sy))
-        d = ImageDraw.Draw(fr, "RGBA")
-        tip_x, tip_y = sx + 12, min(FH - 2, sy + spear_vert_im.height)
-        d.polygon(
-            [(tip_x - 10, tip_y - 12), (tip_x + 10, tip_y - 12), (tip_x, tip_y)],
-            fill=(255, 226, 128, 175 if idx == 0 else 235),
-        )
-        frames.append(fr)
+    # --- 40..41: AERIAL DOWNWARD SPEAR PLUNGE (2 frames — official diving spear plunge sprite!) ---
+    if official_down_frames is not None:
+        frames.extend(official_down_frames)
+    else:
+        for idx in range(2):
+            fr = Image.new("RGBA", (FW, FH), (0, 0, 0, 0))
+            body_im = jump_src
+            bx = int(CENTER_X - body_im.width * 0.5)
+            by = max(0, GROUND_Y - body_im.height - 14 + idx * 3)
+            fr.alpha_composite(body_im, (bx, by))
+            sx = CENTER_X - spear_vert_im.width // 2 + 4
+            sy = min(FH - spear_vert_im.height, by + 34 + idx * 5)
+            fr.alpha_composite(spear_vert_im, (sx, sy))
+            d = ImageDraw.Draw(fr, "RGBA")
+            tip_x, tip_y = sx + 12, min(FH - 2, sy + spear_vert_im.height)
+            d.polygon(
+                [(tip_x - 10, tip_y - 12), (tip_x + 10, tip_y - 12), (tip_x, tip_y)],
+                fill=(255, 226, 128, 175 if idx == 0 else 235),
+            )
+            frames.append(fr)
 
     # --- 42..43: KHOPESH OF ORICHALCUM SLASH (2 frames) ---
     for idx in range(2):
@@ -962,7 +1203,29 @@ def main():
     soldier_hero_idle, helmet_im, cape_im = extract_soldier_helmet_and_cape(soldier_raw, base_raw)
 
     fleece_gear = extract_fleece_arm_gear(fleece_hero_idle, base_hero_idle)
+    fleece_run_gear = extract_fleece_arm_gear(fleece_sheet[1], base_sheet[1])
     spear_vert = extract_spear_vertical()
+
+    # Extract official 6-frame run sprites from `sources/drakon_run_6f.jpg`
+    run_raw_items = extract_6frame_run_sprites()
+    run_ref_h = max(crop.height for crop, _ in run_raw_items)
+    run_scale = (TARGET_IDLE_H - 1) / run_ref_h
+
+    base_run_6 = build_official_6frame_run(run_raw_items, run_scale, variant_name="base")
+    fleece_run_6 = build_official_6frame_run(
+        run_raw_items,
+        run_scale,
+        variant_name="fleece",
+        fleece_arm_back=fleece_run_gear,
+        fleece_arm_fwd=fleece_gear,
+    )
+    soldier_run_6 = build_official_6frame_run(
+        run_raw_items,
+        run_scale,
+        variant_name="soldier",
+        helmet_im=helmet_im,
+        cape_im=cape_im,
+    )
 
     fleece_hurt = base_sheet[5].copy()
     pauldron_only = fleece_gear.crop((0, 0, fleece_gear.width, int(fleece_gear.height * 0.56)))
@@ -980,6 +1243,11 @@ def main():
     soldier_atk = composite_soldier_pose(base_sheet[4], helmet_im, cape_im, cape_angle=22, cape_dx=-10, cape_dy=4, head_angle=-6, head_dx=3, head_dy=2)
     soldier_hurt = composite_soldier_pose(base_sheet[5], helmet_im, cape_im, cape_angle=-18, cape_dx=-6, cape_dy=6, head_angle=14, head_dx=-3, head_dy=2)
 
+    # Build official Aerial Downward Spear Plunge frames (40..41) for all 3 variants
+    base_down_2 = build_official_down_attack_frames("base")
+    fleece_down_2 = build_official_down_attack_frames("fleece", fleece_gear=fleece_gear)
+    soldier_down_2 = build_official_down_attack_frames("soldier", helmet_im=helmet_im, cape_im=cape_im)
+
     f_base = build_44_frame_sheet(
         "base",
         {
@@ -993,6 +1261,8 @@ def main():
         },
         base_hero_idle,
         spear_vert,
+        official_run_frames=base_run_6,
+        official_down_frames=base_down_2,
     )
 
     f_fleece = build_44_frame_sheet(
@@ -1008,6 +1278,8 @@ def main():
         },
         fleece_hero_idle,
         spear_vert,
+        official_run_frames=fleece_run_6,
+        official_down_frames=fleece_down_2,
     )
 
     f_soldier = build_44_frame_sheet(
@@ -1024,20 +1296,28 @@ def main():
         soldier_hero_idle,
         spear_vert,
         cape_im=cape_im,
+        official_run_frames=soldier_run_6,
+        official_down_frames=soldier_down_2,
     )
 
     build_32bit_portraits(soldier_raw, base_raw, fleece_raw)
 
     # Save dedicated inspection sheet:
-    # Row 0: All 8 Run frames of Base (4..11)
-    # Row 1: All 8 Run frames of Soldier (4..11)
-    # Row 2: All 8 Run frames of Fleece (4..11)
+    # Row 0: All 6 Official Run frames of Base (4..9) + Idle + Jump
+    # Row 1: All 6 Official Run frames of Soldier (4..9) + Idle + Jump
+    # Row 2: All 6 Official Run frames of Fleece (4..9) + Idle + Jump
     # Row 3: Base [Jump0, Jump1, Fall0, Fall1, WallRun0, WallSlide0, DownAtk0, Idle0]
     prev = Image.new("RGBA", (FW * 8, FH * 4), (18, 22, 34, 255))
-    for c in range(8):
+    for c in range(6):
         prev.alpha_composite(f_base[4 + c], (c * FW, 0))
         prev.alpha_composite(f_soldier[4 + c], (c * FW, FH))
         prev.alpha_composite(f_fleece[4 + c], (c * FW, FH * 2))
+    prev.alpha_composite(f_base[0], (6 * FW, 0))
+    prev.alpha_composite(f_base[12], (7 * FW, 0))
+    prev.alpha_composite(f_soldier[0], (6 * FW, FH))
+    prev.alpha_composite(f_soldier[12], (7 * FW, FH))
+    prev.alpha_composite(f_fleece[0], (6 * FW, FH * 2))
+    prev.alpha_composite(f_fleece[12], (7 * FW, FH * 2))
     air_check = [12, 13, 14, 15, 16, 20, 40, 0]
     for c, fidx in enumerate(air_check):
         prev.alpha_composite(f_base[fidx], (c * FW, FH * 3))

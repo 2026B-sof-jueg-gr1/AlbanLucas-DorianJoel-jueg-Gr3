@@ -70,6 +70,33 @@ export function buildProloguePlayableData() {
     grid,
     playerSpawn: { x: cx(4), y: floorY(16) - 24 },
 
+    // Opening Appearance of Arkhon Hyperion right at the START of the Playable Prologue!
+    openingHyperionEvent: {
+      x: cx(11),
+      y: floorY(16),
+      triggerX: cx(4) - 8,
+      dialogues: [
+        {
+          speaker: 'ARKHON HYPERION — EL TRAIDOR',
+          portraitKey: 'hud_portrait_hyperion',
+          pose: 'hover',
+          text: 'Demasiado tarde, Capitán Drakon... Las llamas ya devoran el Serapeo y tu Guardia de Bronce ha caído. [ESPACIO / ENTER]',
+        },
+        {
+          speaker: 'ARKHON HYPERION — EL TRAIDOR',
+          portraitKey: 'hud_portrait_hyperion',
+          pose: 'cast',
+          shake: true,
+          text: 'Si aún osas desafiar el despertar del Logos, encuéntrame ante el Monolito en el corazón de la Biblioteca... [ESPACIO / ENTER]',
+        },
+      ],
+      drakonReply: {
+        speaker: 'CAPITÁN DRAKON — GUARDIA DE BRONCE',
+        portraitKey: 'hud_portrait_drakon_fierce',
+        text: '¡Maldito traidor! ¡No escaparás, Hyperion! ¡Atravesaré el fuego hasta detenerte!',
+      },
+    },
+
     // Fallen Spartan brothers of the Bronze Guard (visual storytelling)
     fallenSoldiers: [
       { x: cx(23), y: floorY(16) - 10, flipX: false },
@@ -144,7 +171,7 @@ export function buildProloguePlayableData() {
       {
         x: cx(8),
         y: floorY(16) - 68,
-        text: 'ALEJANDRÍA, 48 a.C.\nAvanza [D / →] hacia el Serapeo\n[J/Z] Lanza  •  [TAB] Saltar Prólogo',
+        text: 'ALEJANDRÍA, 48 a.C.\nAvanza [D / →] hacia el Serapeo • [K/X] Defensa\n[J/Z] Lanza  •  [TAB] Saltar Prólogo',
       },
       {
         x: cx(35),

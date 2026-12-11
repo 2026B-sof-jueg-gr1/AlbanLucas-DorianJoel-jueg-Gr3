@@ -36,7 +36,7 @@ export class JaguarBoss extends Phaser.Physics.Arcade.Sprite {
     this.body.setOffset(50, 60);
     this.body.setMaxVelocity(520, 620);
 
-    this.maxHP = 12;
+    this.maxHP = 18;
     this.hp = this.maxHP;
     this.phase = 1;
     this.facing = -1;
@@ -76,6 +76,44 @@ export class JaguarBoss extends Phaser.Physics.Arcade.Sprite {
     this.scene.cameras.main.shake(300, 0.009);
     soundManager.playSFX('prologue_impact', { volume: 0.78 });
     this.emitBossHUD(true);
+  }
+
+  /**
+   * Cleanly resets the Jaguar Guardian Boss when Drakon is defeated so the player
+   * can re-enter the open archway and fight fresh from Phase 1 without softlock!
+   */
+  resetForRetry() {
+    if (this.isDefeated || !this.active) return;
+    const spawn =
+      this.arenaBounds && this.arenaBounds.bossSpawn
+        ? this.arenaBounds.bossSpawn
+        : { x: this.x, y: this.y };
+    this.hp = this.maxHP;
+    this.phase = 1;
+    this.isActive = false;
+    this.state = 'IDLE';
+    this.stateTimer = 650;
+    this.stunTimer = 0;
+    this.hurtFlashTimer = 0;
+    this.hurtAnimTimer = 0;
+    this.invulnTimer = 0;
+    this.attackCounter = 0;
+    this.tailVariantCounter = 0;
+    this.tailShotsRemaining = 0;
+    this.tailShotIntervalTimer = 0;
+    this.targetPerch = null;
+    this.seismicPulseHitDone = false;
+    this.facing = -1;
+    this.setFlipX(true);
+    this.clearTint();
+    this.setAlpha(1);
+    this.body.setAllowGravity(true);
+    this.setPosition(spawn.x, spawn.y);
+    this.body.reset(spawn.x, spawn.y);
+    this.play('jaguar_idle', true);
+    if (this.auraGfx) this.auraGfx.clear();
+    if (this.fxGfx) this.fxGfx.clear();
+    this.emitBossHUD(false);
   }
 
   emitBossHUD(visible = true) {
@@ -177,6 +215,14 @@ export class JaguarBoss extends Phaser.Physics.Arcade.Sprite {
     }
     if (this.invulnTimer > 0) {
       this.invulnTimer -= delta;
+      if (this.invulnTimer <= 0) {
+        this.invulnTimer = 0;
+        this.setAlpha(1);
+      } else if (this.hurtFlashTimer <= 0) {
+        this.setAlpha(Math.floor(time / 65) % 2 === 0 ? 0.52 : 1.0);
+      }
+    } else if (this.alpha < 1) {
+      this.setAlpha(1);
     }
     if (this.hurtAnimTimer > 0) {
       this.hurtAnimTimer -= delta;
@@ -705,8 +751,9 @@ export class JaguarBoss extends Phaser.Physics.Arcade.Sprite {
     }
 
     this.hp = Math.max(0, Math.round((this.hp - finalDmg) * 10) / 10);
-    this.invulnTimer = 165;
-    this.hurtFlashTimer = 125;
+    // Meaningful boss i-frames after each hit so the Jaguar battle has rhythm & longevity
+    this.invulnTimer = isPogoOrReflected ? 420 : 620;
+    this.hurtFlashTimer = 140;
     this.hurtAnimTimer = 210;
     this.setTintFill(0xffffff);
     soundManager.playSFX('enemy_hit');

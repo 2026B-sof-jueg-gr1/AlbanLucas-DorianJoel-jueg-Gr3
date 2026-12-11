@@ -109,7 +109,7 @@ export function buildLevel1_3BossData() {
       {
         x: cx(5),
         y: floorY(16) - 68,
-        text: 'EL JAGUAR GUARDIÁN\nTrepa pilares + Golpe Aéreo [S/↓ + J/Z] tras su Salto Meteorito\nEsquiva sus disparos de cola y estalactitas',
+        text: 'EL JAGUAR GUARDIÁN\nMantén [K/X] para DEFENDERTE (daño mínimo) • [S/↓ + J/Z] Pogo Aéreo\nEsquiva sus disparos de cola y estalactitas',
       },
     ],
 

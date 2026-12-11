@@ -9,7 +9,7 @@ export const RENDER_SCALE = 2; // 32-Bit Native HD Pixel Art (1280x720 canvas wi
 export const RENDER_WIDTH = GAME_WIDTH * RENDER_SCALE;
 export const RENDER_HEIGHT = GAME_HEIGHT * RENDER_SCALE;
 export const TILE_SIZE = 32;
-export const ASSET_VERSION = '32bit-20261210';
+export const ASSET_VERSION = '32bit-20261210d';
 
 export function versionedAssetUrl(url) {
   if (!url) return url;
@@ -113,8 +113,14 @@ export const PLAYER_CONFIG = {
   PARRY_REFLECT_MULTIPLIER: 2.0,
   PARRY_REFLECT_DAMAGE: 10,
 
+  // Base Spartan Defense (Available BEFORE obtaining Golden Fleece — NO parry, minimal chip damage!)
+  GUARD_CHIP_DAMAGE: 0.25,
+  GUARD_INVULN_MS: 750,
+  GUARD_KNOCKBACK_X: 95,
+  GUARD_KNOCKBACK_Y: -55,
+
   // Damage & Invulnerability
-  INVULN_DURATION_MS: 1200,
+  INVULN_DURATION_MS: 1650,
   KNOCKBACK_X: 195,
   KNOCKBACK_Y: -220,
 

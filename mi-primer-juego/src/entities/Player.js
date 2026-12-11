@@ -88,6 +88,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.empoweredNextSpear = false;
     this.hitTargetsThisSwing = new Set();
 
+    // Combat: Base Spartan Defense (`[K]`/`[X]` before Golden Fleece — NO parry, minimal chip damage!)
+    this.isGuarding = false;
+
     // Combat: Golden Fleece Parry (Unlocked permanently after defeating Jaguar Boss)
     this.isParrying = false;
     this.parryWindowTimer = 0;
@@ -134,6 +137,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
   grantGoldenFleece() {
     this.hasGoldenFleece = true;
+    this.isGuarding = false;
     this.scene.registry.set('hasGoldenFleece', true);
     this.setAppearance(APPEARANCES.FLEECE);
     this.emitHUDUpdate(false);
@@ -174,6 +178,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     const onGround = this.body.blocked.down;
 
     if (this.inputLocked) {
+      this.isGuarding = false;
       this.body.setAccelerationX(0);
       this.body.setDragX(2400);
       this.hideIcarusWings();
@@ -208,6 +213,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       Phaser.Input.Keyboard.JustDown(this.keys.parryK) ||
       Phaser.Input.Keyboard.JustDown(this.keys.parryX);
 
+    const guardHeld =
+      this.keys.parryK.isDown || this.keys.parryX.isDown;
+
     // Quick Weapon Switching (`[1]` Chained Spear / `[2]` Khopesh of Orichalcum)
     if (Phaser.Input.Keyboard.JustDown(this.keys.weapon1)) {
       this.switchWeapon(WEAPONS.SPEAR);
@@ -224,8 +232,23 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       this.coyoteTimer = PLAYER_CONFIG.COYOTE_TIME_MS;
       this.isJumping = false;
       if (this.isDownAttacking) {
+        // Plunge ends cleanly upon striking solid ground obstacle with golden impact burst!
         this.isDownAttacking = false;
         this.isAttacking = false;
+        this.hasPogoBouncedThisSwing = false;
+        this.empoweredNextSpear = false;
+        this.hitTargetsThisSwing.clear();
+        this.spearCooldownTimer = 140;
+        if (this.scene.spawnParticleBurst) {
+          this.scene.spawnParticleBurst(this.x + this.facing * 12, this.body.bottom, 'vfx_dust', 6, {
+            speed: 95,
+            lifespan: 240,
+          });
+          this.scene.spawnParticleBurst(this.x + this.facing * 12, this.body.bottom - 2, 'vfx_spark', 5, {
+            speed: 110,
+            lifespan: 220,
+          });
+        }
       }
       if (this.wallState !== 'NONE') {
         this.exitWallState(false);
@@ -237,6 +260,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
 
     // 2. Hurt knockback stun short-circuit
     if (this.hurtStunTimer > 0) {
+      this.isGuarding = false;
       this.hideIcarusWings();
       this.renderVisualOverlays(time, false);
       this.updateAnimations(onGround, moveDir);
@@ -244,9 +268,25 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       return;
     }
 
-    // 3. Golden Fleece Parry Input (`K` / `X` — unlocked permanently after defeating Jaguar Boss)
-    if (parryJustPressed && this.canStartParry()) {
-      this.startParryStance();
+    // 3. Defense / Parry Input (`K` / `X`)
+    //    - WITH Golden Fleece: full Parry Solar (reflects projectiles, stuns melee, 0 dmg)
+    //    - WITHOUT Golden Fleece: Spartan Guard Defense (NO parry, takes minimal 0.25 HP chip damage!)
+    if (this.hasGoldenFleece) {
+      this.isGuarding = false;
+      if (parryJustPressed && this.canStartParry()) {
+        this.startParryStance();
+      }
+    } else {
+      const canGuardNow = !this.isAttacking && this.wallState === 'NONE';
+      const wasGuarding = this.isGuarding;
+      this.isGuarding = Boolean(guardHeld && canGuardNow);
+      if (this.isGuarding && !wasGuarding) {
+        soundManager.playSFX('parry_activate', { volume: 0.45, rate: 0.85 });
+      }
+      if (this.isGuarding && moveDir !== 0) {
+        // Allow pivoting facing direction cleanly while bracing guard
+        this.facing = moveDir;
+      }
     }
 
     // 4. Weapon Attack Input (`J` / `Z`) — Aerial Downward Attack if holding `S` / `↓` in mid-air!
@@ -258,11 +298,18 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    // 5. Wall Run & Wall Slide Logic (Single-Use Strict Rule)
+    // 5. Wall Run & Wall Slide Logic (Single-Use Strict Rule; never interrupts an active downward spear plunge!)
     let exhaustedWallTouch = false;
-    if (!onGround && !this.isParrying && !this.isParryCountering && this.wallJumpLockTimer <= 0) {
+    if (
+      !onGround &&
+      !this.isDownAttacking &&
+      !this.isGuarding &&
+      !this.isParrying &&
+      !this.isParryCountering &&
+      this.wallJumpLockTimer <= 0
+    ) {
       exhaustedWallTouch = this.updateWallMechanics(delta, moveDir);
-    } else if (this.isParrying || this.isParryCountering) {
+    } else if (this.isGuarding || this.isParrying || this.isParryCountering) {
       if (this.wallState !== 'NONE') this.exitWallState(true);
     }
 
@@ -270,7 +317,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.jumpBufferTimer > 0) {
       if (this.wallState === 'WALL_RUN' || this.wallState === 'WALL_SLIDE') {
         this.executeWallJump();
-      } else if (this.coyoteTimer > 0 && !this.isParrying) {
+      } else if (this.coyoteTimer > 0 && !this.isParrying && !this.isGuarding) {
         this.executeGroundJump();
       }
     }
@@ -287,7 +334,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         PLAYER_CONFIG.PARRY_LOCK_DURATION_MS;
 
     if (this.wallState === 'NONE') {
-      if (this.isParrying || inParryBashLock) {
+      if (this.isGuarding || this.isParrying || inParryBashLock) {
         this.body.setAccelerationX(0);
         this.body.setDragX(2400);
       } else if (this.wallJumpLockTimer > 0) {
@@ -313,6 +360,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.hasIcarusWings &&
         !onGround &&
         jumpHeld &&
+        !this.isDownAttacking &&
+        !this.isGuarding &&
         !this.isParrying &&
         !this.isParryCountering &&
         this.body.velocity.y > 16;
@@ -369,7 +418,9 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     if (this.spearCooldownTimer > 0) this.spearCooldownTimer -= delta;
     if (this.parryCooldownTimer > 0) this.parryCooldownTimer -= delta;
 
-    if (this.isAttacking) {
+    // Horizontal Spear / Khopesh attacks use a fixed duration; Aerial Downward Plunge has NO time limit
+    // and stays active continuously while airborne until Drakon hits solid ground, an enemy, or an urn!
+    if (this.isAttacking && !this.isDownAttacking) {
       this.spearTimer -= delta;
       if (this.spearTimer <= 0) {
         this.isAttacking = false;
@@ -701,6 +752,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   canStartSpear() {
     return (
       !this.isAttacking &&
+      !this.isGuarding &&
       !this.isParrying &&
       this.spearCooldownTimer <= 0 &&
       this.wallState === 'NONE'
@@ -724,7 +776,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.isAttacking = true;
     this.isDownAttacking = true;
     this.hasPogoBouncedThisSwing = false;
-    this.spearTimer = PLAYER_CONFIG.DOWN_ATTACK_DURATION_MS;
+    this.spearTimer = 0; // No time limit — persists until hitting ground, an enemy, boss, or urn!
     this.spearCooldownTimer = PLAYER_CONFIG.DOWN_ATTACK_COOLDOWN_MS;
     this.hitTargetsThisSwing.clear();
     soundManager.playSFX('spear_attack');
@@ -736,10 +788,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     let attackRect;
 
     if (this.isDownAttacking) {
-      // Aerial Downward Plunge / Crescent Sweep Hitbox strictly below Drakon
-      const w = isKhopesh ? 44 : 28;
-      const h = isKhopesh ? 32 : 44;
-      attackRect = new Phaser.Geom.Rectangle(this.x - w * 0.5, this.body.bottom - 4, w, h);
+      // Aerial Downward Spear Plunge Hitbox aligned to the diagonal-downward spear tip
+      const w = isKhopesh ? 46 : 36;
+      const h = isKhopesh ? 34 : 42;
+      const hx = this.x + this.facing * 10 - w * 0.5;
+      attackRect = new Phaser.Geom.Rectangle(hx, this.body.bottom - 10, w, h);
     } else {
       const reach = isKhopesh ? PLAYER_CONFIG.KHOPESH_RANGE_X : PLAYER_CONFIG.SPEAR_RANGE_X;
       const height = isKhopesh ? PLAYER_CONFIG.KHOPESH_RANGE_Y : PLAYER_CONFIG.SPEAR_RANGE_Y;
@@ -766,14 +819,19 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       }
     }
 
-    // Tactical Aerial Pogo Bounce when Downward Attack hits an enemy, Boss, or urn!
+    // Tactical Aerial Pogo Bounce when Downward Attack hits an enemy, Boss, or urn -> ends dive cleanly on impact!
     if (this.isDownAttacking && connected && !this.hasPogoBouncedThisSwing) {
       this.hasPogoBouncedThisSwing = true;
+      this.isDownAttacking = false;
+      this.isAttacking = false;
+      this.empoweredNextSpear = false;
+      this.hitTargetsThisSwing.clear();
+      this.spearCooldownTimer = 150;
       this.body.setVelocityY(PLAYER_CONFIG.DOWN_ATTACK_POGO_VY);
       this.lastWallSide = null;
       this.wallJumpUsedOnCurrentSide = false;
       if (this.scene.spawnParticleBurst) {
-        this.scene.spawnParticleBurst(this.x, this.body.bottom + 14, 'vfx_spark', 9, {
+        this.scene.spawnParticleBurst(this.x + this.facing * 10, this.body.bottom + 12, 'vfx_spark', 9, {
           speed: 115,
           lifespan: 260,
         });
@@ -784,17 +842,55 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   // =========================================================================
   // HEALTH (5 HITS), DAMAGE, HEALING & RELIC BOX
   // =========================================================================
-  takeDamage(amount = 1, sourceX = this.x) {
+  takeDamage(amount = 1, sourceX = this.x, options = {}) {
     if (this.isDead || this.invulnTimer > 0 || this.isParryCountering) return false;
 
-    this.hp = Math.max(0, this.hp - amount);
+    const knockDir = this.x >= sourceX ? 1 : -1;
+
+    // Base Spartan Guard Defense (WITHOUT Golden Fleece): NO parry/reflect/stun, takes minimal chip damage!
+    if (this.isGuarding && !this.hasGoldenFleece && !options.unblockable) {
+      const chipDamage = Math.min(amount, PLAYER_CONFIG.GUARD_CHIP_DAMAGE);
+      this.hp = Math.max(0, Math.round((this.hp - chipDamage) * 100) / 100);
+      this.invulnTimer = PLAYER_CONFIG.GUARD_INVULN_MS;
+      this.isAttacking = false;
+      this.body.setVelocity(
+        knockDir * PLAYER_CONFIG.GUARD_KNOCKBACK_X,
+        PLAYER_CONFIG.GUARD_KNOCKBACK_Y
+      );
+
+      soundManager.playSFX('parry_activate', { volume: 0.92, rate: 0.78 });
+      this.scene.cameras.main.shake(90, 0.0035);
+
+      if (this.scene.spawnParticleBurst) {
+        const sx = this.x + this.facing * 12;
+        this.scene.spawnParticleBurst(sx, this.y - 2, 'vfx_dust', 5, {
+          speed: 80,
+          lifespan: 220,
+        });
+        this.scene.spawnParticleBurst(sx, this.y - 2, 'vfx_spark', 4, {
+          speed: 95,
+          lifespan: 200,
+          scale: 0.8,
+        });
+      }
+
+      this.emitHUDUpdate(true);
+
+      if (this.hp <= 0) {
+        this.triggerDefeat();
+      }
+      return true;
+    }
+
+    this.hp = Math.max(0, Math.round((this.hp - amount) * 100) / 100);
     this.invulnTimer = PLAYER_CONFIG.INVULN_DURATION_MS;
     this.hurtStunTimer = 210;
     this.isAttacking = false;
+    this.isDownAttacking = false;
+    this.isGuarding = false;
     this.isParrying = false;
     if (this.wallState !== 'NONE') this.exitWallState(true);
 
-    const knockDir = this.x >= sourceX ? 1 : -1;
     this.body.setVelocity(knockDir * PLAYER_CONFIG.KNOCKBACK_X, PLAYER_CONFIG.KNOCKBACK_Y);
 
     soundManager.playSFX('hurt');
@@ -910,12 +1006,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.body.reset(x, y);
 
     this.hp = this.maxHP;
-    this.invulnTimer = 900;
+    this.invulnTimer = 1400;
     this.hurtStunTimer = 0;
     this.wallState = 'NONE';
     this.activeWallSide = null;
     this.lastWallSide = null;
     this.wallJumpUsedOnCurrentSide = false;
+    this.isGuarding = false;
     this.isParrying = false;
     this.isParryCountering = false;
     this.isAttacking = false;
@@ -946,6 +1043,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
         this.setFrame(30 + frameOffset);
         return;
       }
+    }
+    if (this.isGuarding) {
+      if (this.anims.isPlaying) this.anims.stop();
+      this.setFrame(26);
+      return;
     }
     if (this.isParrying) {
       const stanceElapsed = PLAYER_CONFIG.PARRY_WINDOW_MS - this.parryWindowTimer;
@@ -1007,6 +1109,25 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       // Subtle golden glint on boots indicating Wall Run is charged
       this.auraGfx.fillStyle(0xe5a93c, 0.32);
       this.auraGfx.fillCircle(this.x, this.body.bottom - 2, 4);
+    }
+
+    // Base Spartan Bronze Guard Arc (WITHOUT Golden Fleece — metallic bronze/slate shield, NOT Golden Parry!)
+    if (this.isGuarding) {
+      const sx = this.x + this.facing * 11;
+      const sy = this.y - 2;
+      const startAng = this.facing > 0 ? -Math.PI * 0.44 : Math.PI * 0.56;
+      const endAng = this.facing > 0 ? Math.PI * 0.44 : Math.PI * 1.44;
+      const r = 14 + Math.sin(time / 90) * 0.8;
+
+      this.auraGfx.lineStyle(3.2, 0xc88a4b, 0.88);
+      this.auraGfx.beginPath();
+      this.auraGfx.arc(sx, sy, r, startAng, endAng, false);
+      this.auraGfx.strokePath();
+
+      this.auraGfx.lineStyle(1.4, 0xe2e8f0, 0.82);
+      this.auraGfx.beginPath();
+      this.auraGfx.arc(sx, sy, r - 2.2, startAng, endAng, false);
+      this.auraGfx.strokePath();
     }
 
     // Active Parry Stance Shield Golden Fleece Aura

@@ -90,10 +90,10 @@ function copyRootStaticFolders(folders) {
         if (fs.existsSync(srcDir)) {
           fs.cpSync(srcDir, destDir, {
             recursive: true,
-            // Exclude copyrighted reference MP3 and dev preview contact sheets from production builds
+            // Exclude copyrighted reference MP3, raw source sheets and dev preview contact sheets from production builds
             filter: (src) => {
               const name = path.basename(src);
-              return name !== 'Parry_Vellocino.mp3' && !name.startsWith('preview_');
+              return name !== 'Parry_Vellocino.mp3' && !name.startsWith('preview_') && name !== 'sources';
             },
           });
         }

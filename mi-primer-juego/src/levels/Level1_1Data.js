@@ -183,7 +183,7 @@ export function buildLevel1_1Data() {
       {
         x: 10.5 * T,
         y: 16.2 * T,
-        text: '[A/D] MOVER • [W/ESPACIO] SALTO • [J/Z] LANZA\n[S/↓ + J/Z] GOLPE DESCENDENTE AÉREO • [E] LEER ATRIL',
+        text: '[A/D] MOVER • [W/ESPACIO] SALTO • [J/Z] LANZA • [K/X] DEFENSA\n[S/↓ + J/Z] GOLPE DESCENDENTE AÉREO • [E] LEER ATRIL',
       },
       {
         x: 43 * T,

@@ -65,6 +65,18 @@ export class BootScene extends Phaser.Scene {
     });
 
     // -----------------------------------------------------------------------
+    // 32-BIT HD ARKHON HYPERION (6 frames, 144x128) & ATLANTEAN MONOLITH (2 frames, 128x224)
+    // -----------------------------------------------------------------------
+    this.load.spritesheet('npc_hyperion', versionedAssetUrl('./assets/32bit/sprites/npc_hyperion.png'), {
+      frameWidth: 144,
+      frameHeight: 128,
+    });
+    this.load.spritesheet('prop_monolith_32bit', versionedAssetUrl('./assets/32bit/sprites/prop_monolith_32bit.png'), {
+      frameWidth: 128,
+      frameHeight: 224,
+    });
+
+    // -----------------------------------------------------------------------
     // 32-BIT HD JAGUAR GUARDIAN BOSS (46 frames + Tail Orbs + Waves + Fleece Drop) & ENEMIES
     // -----------------------------------------------------------------------
     this.load.spritesheet('boss_jaguar', versionedAssetUrl('./assets/32bit/sprites/boss_jaguar.png'), {

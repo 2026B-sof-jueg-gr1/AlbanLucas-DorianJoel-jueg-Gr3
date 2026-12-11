@@ -663,7 +663,40 @@ export class GameScene extends Phaser.Scene {
   buildPrologueElements() {
     this.survivorSprite = null;
     this.monolithSprite = null;
+    this.hyperionSprite = null;
+    this.hyperionHoverTween = null;
+    this.openingHyperionSprite = null;
+    this.openingHyperionTween = null;
+    this.openingHyperionTriggered = false;
+    this.openingHyperionActive = false;
     if (!this.levelData.isPrologue) return;
+
+    // Opening Appearance of Arkhon Hyperion right at the START of the Playable Prologue!
+    if (this.levelData.openingHyperionEvent && this.textures.exists('npc_hyperion')) {
+      const oh = this.levelData.openingHyperionEvent;
+      this.openingHyperionBaseY = oh.y - 28;
+      this.openingHyperionSprite = this.add
+        .sprite(oh.x, this.openingHyperionBaseY, 'npc_hyperion', 1)
+        .setScale(0.5)
+        .setFlipX(true)
+        .setDepth(14);
+      this.openingHyperionSprite.play('hyperion_hover');
+      this.openingHyperionTween = this.tweens.add({
+        targets: this.openingHyperionSprite,
+        y: this.openingHyperionBaseY - 7,
+        duration: 620,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+
+      // Trigger Hyperion's opening taunt shortly after the fade-in completes!
+      this.time.delayedCall(520, () => {
+        if (this.scene.isActive(SCENES.GAME) && !this.openingHyperionTriggered && !this.monolithTriggered) {
+          this.triggerPrologueOpeningHyperion();
+        }
+      });
+    }
 
     // Fallen Spartan Brothers of the Bronze Guard
     for (const f of this.levelData.fallenSoldiers || []) {
@@ -682,14 +715,186 @@ export class GameScene extends Phaser.Scene {
       this.survivorSprite.play('survivor_idle');
     }
 
-    // Arkhon Hyperion & Towering Atlantean Monolith of the Logos
+    // 32-Bit HD Arkhon Hyperion & Towering Atlantean Monolith of the Logos
     if (this.levelData.monolithEvent) {
       const m = this.levelData.monolithEvent;
-      this.monolithSprite = this.add
-        .sprite(m.x, m.y, 'prop_monolith_hyperion', 0)
-        .setDepth(12);
-      this.monolithSprite.play('monolith_pulse');
+      const daisFloorY = m.y + 48;
+
+      if (this.textures.exists('prop_monolith_32bit')) {
+        // 128x224 scaled at 0.5x = 64x112 world units (pedestal flush on daisFloorY)
+        this.monolithSprite = this.add
+          .sprite(m.x + 26, daisFloorY - 54, 'prop_monolith_32bit', 0)
+          .setScale(0.5)
+          .setDepth(11);
+        this.monolithSprite.play('monolith_32bit_pulse');
+      } else {
+        this.monolithSprite = this.add
+          .sprite(m.x, m.y, 'prop_monolith_hyperion', 0)
+          .setDepth(12);
+        this.monolithSprite.play('monolith_pulse');
+      }
+
+      if (this.textures.exists('npc_hyperion')) {
+        // 144x128 scaled at 0.5x = 72x64 world units (GROUND_Y=120 -> center 28 world px above floor)
+        // Starts facing the Monolith in Invoke pose channeling golden Logos energy until Drakon arrives!
+        this.hyperionBaseY = daisFloorY - 28;
+        this.hyperionSprite = this.add
+          .sprite(m.x - 24, this.hyperionBaseY, 'npc_hyperion', 3)
+          .setScale(0.5)
+          .setFlipX(false)
+          .setDepth(14);
+        this.hyperionSprite.play('hyperion_invoke');
+      }
     }
+  }
+
+  triggerPrologueOpeningHyperion() {
+    if (this.openingHyperionTriggered || !this.levelData.openingHyperionEvent) return;
+    this.openingHyperionTriggered = true;
+    this.openingHyperionActive = true;
+    if (this.player && this.player.active) {
+      this.player.inputLocked = true;
+      this.player.body.setVelocityX(0);
+      this.player.facing = 1;
+      this.player.setFlipX(false);
+    }
+
+    const ev = this.levelData.openingHyperionEvent;
+    const lines = ev.dialogues || [];
+    let currentIdx = 0;
+    let autoTimer = null;
+    let finished = false;
+
+    const stopOpeningTween = () => {
+      if (this.openingHyperionTween) {
+        this.openingHyperionTween.stop();
+        this.openingHyperionTween = null;
+      }
+      if (this.openingHyperionSprite && typeof this.openingHyperionBaseY === 'number') {
+        this.openingHyperionSprite.setY(this.openingHyperionBaseY);
+      }
+    };
+
+    const cleanupListeners = () => {
+      if (autoTimer) {
+        autoTimer.remove(false);
+        autoTimer = null;
+      }
+      this.input.keyboard.off('keydown', onKeyAdvance);
+      this.input.off('pointerdown', onPointerAdvance);
+    };
+
+    const finishOpeningSequence = () => {
+      if (finished || !this.scene.isActive(SCENES.GAME)) return;
+      finished = true;
+      this.openingHyperionActive = false;
+      cleanupListeners();
+
+      // Hyperion teleports away in golden Orichalcum sparkles (`hyperion_ascend`)!
+      if (this.openingHyperionSprite && this.openingHyperionSprite.active) {
+        stopOpeningTween();
+        this.openingHyperionSprite.play('hyperion_ascend', true);
+        soundManager.playSFX('checkpoint');
+        this.spawnParticleBurst(this.openingHyperionSprite.x, this.openingHyperionSprite.y, 'vfx_spark', 22, {
+          speed: 145,
+          lifespan: 620,
+          scale: 1.25,
+        });
+        this.tweens.add({
+          targets: this.openingHyperionSprite,
+          y: this.openingHyperionBaseY - 26,
+          alpha: 0,
+          duration: 580,
+          ease: 'Quad.easeIn',
+          onComplete: () => {
+            if (this.openingHyperionSprite) {
+              this.openingHyperionSprite.destroy();
+              this.openingHyperionSprite = null;
+            }
+          },
+        });
+      }
+
+      if (this.player && this.player.active) {
+        this.player.inputLocked = false;
+      }
+
+      if (ev.drakonReply) {
+        this.game.events.emit('hud-banner', {
+          speaker: ev.drakonReply.speaker,
+          text: ev.drakonReply.text,
+          portraitKey: ev.drakonReply.portraitKey || 'hud_portrait_drakon_fierce',
+          durationMs: 3200,
+        });
+      }
+    };
+
+    const showStep = (idx) => {
+      if (finished || !this.scene.isActive(SCENES.GAME)) return;
+      if (idx >= lines.length) {
+        finishOpeningSequence();
+        return;
+      }
+      currentIdx = idx;
+      const line = lines[idx];
+
+      if (this.openingHyperionSprite && this.openingHyperionSprite.active) {
+        if (line.pose === 'cast') {
+          stopOpeningTween();
+          this.openingHyperionSprite.play('hyperion_cast', true);
+          this.spawnParticleBurst(this.openingHyperionSprite.x - 18, this.openingHyperionSprite.y - 4, 'vfx_spark', 16, {
+            speed: 130,
+            lifespan: 520,
+          });
+        } else {
+          this.openingHyperionSprite.play('hyperion_hover', true);
+        }
+      }
+
+      if (line.shake) {
+        this.cameras.main.shake(300, 0.006);
+      }
+
+      this.game.events.emit('hud-banner', {
+        speaker: line.speaker,
+        text: line.text,
+        portraitKey: line.portraitKey || 'hud_portrait_hyperion',
+        durationMs: 4200,
+      });
+
+      if (autoTimer) autoTimer.remove(false);
+      autoTimer = this.time.delayedCall(4200, () => {
+        showStep(currentIdx + 1);
+      });
+    };
+
+    const onKeyAdvance = (keyEv) => {
+      if (
+        keyEv.code === 'Space' ||
+        keyEv.code === 'Enter' ||
+        keyEv.code === 'KeyE' ||
+        keyEv.code === 'KeyJ' ||
+        keyEv.code === 'ArrowRight'
+      ) {
+        keyEv.preventDefault();
+        soundManager.playSFX('ui_click');
+        showStep(currentIdx + 1);
+      }
+    };
+
+    const onPointerAdvance = () => {
+      soundManager.playSFX('ui_click');
+      showStep(currentIdx + 1);
+    };
+
+    this.input.keyboard.on('keydown', onKeyAdvance);
+    this.input.on('pointerdown', onPointerAdvance);
+    this.events.once('shutdown', () => {
+      cleanupListeners();
+      stopOpeningTween();
+    });
+
+    showStep(0);
   }
 
   triggerSurvivorDialogue() {
@@ -720,8 +925,35 @@ export class GameScene extends Phaser.Scene {
     this.player.facing = 1;
     this.player.setFlipX(false);
 
-    // Frame both Captain Drakon and Arkhon Hyperion + Monolith on screen
-    this.cameras.main.setFollowOffset(-46, 12);
+    // Frame Captain Drakon, Arkhon Hyperion, and the Atlantean Monolith together cinematically
+    this.cameras.main.setFollowOffset(-72, 12);
+
+    const stopHyperionTween = () => {
+      if (this.hyperionHoverTween) {
+        this.hyperionHoverTween.stop();
+        this.hyperionHoverTween = null;
+      }
+      if (this.hyperionSprite && typeof this.hyperionBaseY === 'number') {
+        this.hyperionSprite.setY(this.hyperionBaseY);
+      }
+    };
+
+    const setHyperionPose = (animKey, hover = false) => {
+      if (!this.hyperionSprite || !this.hyperionSprite.active) return;
+      stopHyperionTween();
+      this.hyperionSprite.setFlipX(true); // Face left toward Captain Drakon
+      this.hyperionSprite.play(animKey, true);
+      if (hover) {
+        this.hyperionHoverTween = this.tweens.add({
+          targets: this.hyperionSprite,
+          y: this.hyperionBaseY - 7,
+          duration: 620,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut',
+        });
+      }
+    };
 
     const lines = this.levelData.monolithEvent.dialogues || [];
     let currentIdx = 0;
@@ -733,6 +965,7 @@ export class GameScene extends Phaser.Scene {
         autoTimer.remove(false);
         autoTimer = null;
       }
+      stopHyperionTween();
       this.input.keyboard.off('keydown', onKeyAdvance);
       this.input.off('pointerdown', onPointerAdvance);
     };
@@ -742,6 +975,9 @@ export class GameScene extends Phaser.Scene {
       finished = true;
       this.monolithDialogueActive = false;
       cleanupListeners();
+
+      // Hyperion raises twin golden Orichalcum circles to awaken the Monolith as Drakon charges!
+      setHyperionPose('hyperion_invoke', false);
 
       // Drakon charges forward spear-first at Hyperion before the Monolith erupts!
       if (this.player && this.player.active) {
@@ -755,10 +991,20 @@ export class GameScene extends Phaser.Scene {
         if (this.player && this.player.body) {
           this.player.body.setVelocityX(0);
         }
+        // Hyperion shimmers into golden Orichalcum Ascension as the Monolith detonates!
+        setHyperionPose('hyperion_ascend', true);
+
         soundManager.playSFX('prologue_impact', { volume: 0.95 });
         this.cameras.main.shake(680, 0.018);
         this.cameras.main.flash(780, 255, 224, 130, true);
 
+        if (this.hyperionSprite) {
+          this.spawnParticleBurst(this.hyperionSprite.x, this.hyperionSprite.y, 'vfx_spark', 20, {
+            speed: 170,
+            lifespan: 700,
+            scale: 1.3,
+          });
+        }
         if (this.monolithSprite) {
           this.spawnParticleBurst(this.monolithSprite.x, this.monolithSprite.y, 'vfx_spark', 32, {
             speed: 230,
@@ -796,6 +1042,28 @@ export class GameScene extends Phaser.Scene {
       }
       currentIdx = idx;
       const line = lines[idx];
+
+      // Choreograph Arkhon Hyperion's 32-bit sprites across the 4 confrontation beats!
+      if (idx === 0) {
+        // Turns calmly to face Drakon with open hands
+        setHyperionPose('hyperion_idle', false);
+      } else if (idx === 1) {
+        // Levitates menacingly while delivering his ideology
+        setHyperionPose('hyperion_hover', true);
+      } else if (idx === 2) {
+        // Channels blazing single-hand Orichalcum orb while threatening Drakon's family!
+        setHyperionPose('hyperion_cast', false);
+        if (this.hyperionSprite) {
+          this.spawnParticleBurst(this.hyperionSprite.x - 18, this.hyperionSprite.y - 4, 'vfx_spark', 16, {
+            speed: 135,
+            lifespan: 540,
+          });
+        }
+      } else {
+        // Twin golden magic circles invoking the Monolith of the Logos!
+        setHyperionPose('hyperion_invoke', false);
+      }
+
       this.game.events.emit('hud-banner', {
         speaker: line.speaker,
         text: line.text,
@@ -1115,9 +1383,9 @@ export class GameScene extends Phaser.Scene {
       if (proj && proj.destroyProjectile) proj.destroyProjectile(true);
     });
 
-    // Spike Hazards vs Player
+    // Spike Hazards vs Player (floor spikes are unblockable by forearm guard!)
     this.physics.add.overlap(this.player, this.spikeTiles, (player, spike) => {
-      player.takeDamage(1, spike.x);
+      player.takeDamage(1, spike.x, { unblockable: true });
     });
 
     // Enemy Melee / Body vs Player (Parryable with Golden Fleece!)
@@ -1550,6 +1818,9 @@ export class GameScene extends Phaser.Scene {
         // Respawn cleanly at last activated Checkpoint (or start) restoring all 5 HP!
         this.player.respawnAt(this.checkpointPos.x, this.checkpointPos.y);
 
+        // Reset Jaguar Boss Arena barriers, hazards, and Boss state so player can re-enter and retry cleanly!
+        this.resetBossArenaForRetry();
+
         // Respawn gating Sentinels if their gate wasn't unlocked yet so player is never softlocked
         this.ensureGateSentinelsAlive();
 
@@ -1557,6 +1828,25 @@ export class GameScene extends Phaser.Scene {
         this.respawning = false;
       });
     });
+  }
+
+  resetBossArenaForRetry() {
+    if (!this.levelData.isBossLevel || !this.jaguarBoss || this.jaguarBoss.isDefeated) return;
+
+    // Remove the entrance barrier tiles so Drakon is NEVER locked out of the Boss Arena after respawning!
+    for (const bar of this.bossArenaBarriers) {
+      if (bar && bar.active) {
+        bar.destroy();
+      }
+    }
+    this.bossArenaBarriers = [];
+
+    if (this.stalactitesGroup) this.stalactitesGroup.clear(true, true);
+    if (this.bossWavesGroup) this.bossWavesGroup.clear(true, true);
+    if (this.projectilesGroup) this.projectilesGroup.clear(true, true);
+
+    this.bossFightStarted = false;
+    this.jaguarBoss.resetForRetry();
   }
 
   ensureGateSentinelsAlive() {

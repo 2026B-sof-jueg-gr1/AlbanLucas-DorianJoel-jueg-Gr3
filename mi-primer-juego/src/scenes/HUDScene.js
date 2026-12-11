@@ -361,19 +361,20 @@ export class HUDScene extends Phaser.Scene {
     this.weapon2Icon.setAlpha(this.hasKhopesh ? (w2Active ? 1 : 0.65) : 0.2);
     this.weapon2Label.setColor(this.hasKhopesh ? (w2Active ? '#00F5D4' : '#CBD5E1') : '#475569');
 
-    // Permanent Golden Fleece Parry Badge (lights up once Jaguar gifts the Golden Fleece!)
-    this.weaponStripGfx.fillStyle(this.hasGoldenFleece ? 0x2b1d08 : 0x0d121d, 0.9);
-    this.weaponStripGfx.fillRoundedRect(286, 7, 36, 32, 3);
+    // Defense / Parry Badge (`[K/X] DEF` bronze guard before Golden Fleece -> `[K/X] PARRY` gold after Jaguar!)
+    this.weaponStripGfx.fillStyle(this.hasGoldenFleece ? 0x2b1d08 : 0x161d2b, 0.92);
+    this.weaponStripGfx.fillRoundedRect(286, 7, 40, 32, 3);
     this.weaponStripGfx.lineStyle(
-      this.hasGoldenFleece ? 1.5 : 1,
-      this.hasGoldenFleece ? 0xffe082 : 0x293445,
+      this.hasGoldenFleece ? 1.5 : 1.2,
+      this.hasGoldenFleece ? 0xffe082 : 0xc88a4b,
       0.95
     );
-    this.weaponStripGfx.strokeRoundedRect(286, 7, 36, 32, 3);
-    this.fleeceBadgeIcon.setAlpha(this.hasGoldenFleece ? 1 : 0.16);
+    this.weaponStripGfx.strokeRoundedRect(286, 7, 40, 32, 3);
+    this.fleeceBadgeIcon.setX(306).setAlpha(this.hasGoldenFleece ? 1 : 0.42);
     this.fleeceBadgeLabel
-      .setText(this.hasGoldenFleece ? 'K / X' : '---')
-      .setColor(this.hasGoldenFleece ? '#FFE082' : '#475569');
+      .setX(306)
+      .setText(this.hasGoldenFleece ? 'K/X' : 'K DEF')
+      .setColor(this.hasGoldenFleece ? '#FFE082' : '#E2C08D');
   }
 
   /**
